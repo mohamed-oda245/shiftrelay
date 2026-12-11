@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "shiftrelay_handover"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
