@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a7d63'/%3E%3Ctext x='16' y='23' font-size='19' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+<title>ShiftRelay | rule-based handover from fictional demo boards</title>
+<meta name="description" content="ShiftRelay turns fictional seeded board records into a rule-based handover brief, with reasons on every item and a separate consent-gated caller demo.">
+<style>
+  :root {
+    --ink: #0f1720; --muted: #5b6875; --line: #e3e8ee; --bg: #f6f8fa; --card: #fff;
+    --accent: #0a7d63; --needs: #b42318; --waiting: #a15c07; --risk: #8a3d0c; --changed: #1d4ed8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: 18px 26px 14px; }
+  .head-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.3px; }
+  .one-liner { color: var(--muted); font-size: 14px; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .pill { font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: #fff; }
+  .pill.sample { border-color: #f0c2a0; background: #fff7ed; color: #9a3412; text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+  .pill.mcp { border-color: #b7e3d5; background: #ecfdf5; color: #06604c; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; padding: 18px 26px 26px; align-items: start; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  select, textarea, input[type=text] { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  select { min-width: 200px; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: #fff; padding: 8px 13px; cursor: pointer; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 600; }
+  button:disabled { opacity: .55; cursor: default; }
+  .board-desc { color: var(--muted); font-size: 13px; margin: -4px 0 12px; }
+  .cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .how-it-works { font-size:12px; color:var(--muted); margin:0 0 12px; }
+  .how-it-works summary { cursor:pointer; font-weight:600; }
+  .how-it-works p { max-width:900px; margin:6px 0 0; }
+  .brief-summary { grid-column: 1 / -1; display:flex; gap:6px; flex-wrap:wrap; align-items:center; background:#eaf5f1; border:1px solid #b7e3d5; border-radius:9px; padding:8px 12px; color:#124e42; font-size:13px; }
+  .col { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-height: 220px; }
+  .col h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .09em; margin: 0 0 10px; color: var(--muted); display: flex; justify-content: space-between; }
+  .col h2 .n { color: var(--ink); font-size: 12.5px; }
+  .col[data-kind=needs_action] { border-top: 3px solid var(--needs); }
+  .col[data-kind=waiting_on] { border-top: 3px solid var(--waiting); }
+  .col[data-kind=at_risk] { border-top: 3px solid var(--risk); }
+  .col[data-kind=changed] { border-top: 3px solid var(--changed); }
+  .card { border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; margin-bottom: 8px; background: #fff; }
+  .card .key { font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+  .card .summary { font-size: 13.5px; margin: 2px 0 5px; }
+  .card .meta { font-size: 11.5px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+  .card .why { font-size: 11.5px; color: var(--accent); margin-top: 6px; }
+  .card .why code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; background: #ecfdf5; padding: 1px 4px; border-radius: 4px; margin-right: 4px; }
+  .empty { color: #97a1ad; font-size: 12.5px; }
+  aside { display: flex; flex-direction: column; gap: 14px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .panel h3 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .panel .sub { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+  .delta-row { display: flex; gap: 8px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .delta-row:last-child { border-bottom: 0; }
+  .delta-row b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; font-size: 11.5px; }
+  .delta-kind { color: var(--muted); min-width: 74px; }
+  form.note { display: flex; flex-direction: column; gap: 8px; }
+  form.note textarea { min-height: 62px; resize: vertical; }
+  .note-msg { font-size: 12.5px; color: var(--accent); min-height: 18px; }
+  pre { margin: 0; font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #0f1720; color: #e6edf3; padding: 10px 12px; border-radius: 9px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  .console { margin: 0 26px 26px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+  .console-head { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; cursor: pointer; }
+  .console-head h3 { margin: 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .console-body { border-top: 1px solid var(--line); max-height: 320px; overflow: auto; padding: 8px 14px 14px; }
+  .rpc { border-bottom: 1px dashed var(--line); padding: 6px 0; font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .rpc .dir { color: var(--muted); }
+  .rpc .m { color: var(--ink); }
+  .rpc details summary { cursor: pointer; color: var(--muted); }
+  footer { padding: 0 26px 30px; color: var(--muted); font-size: 12px; }
+  .source-credit { display:block; border-top:1px solid var(--line); margin-top:12px; padding-top:10px; }
+  .source-credit a { color:#0a6953; font-weight:600; }
+  @media (max-width: 1100px) { .wrap { grid-template-columns: minmax(0,1fr); } .cols { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media (max-width: 620px) {
+    header { padding: 14px 16px; } .wrap { padding: 14px 16px; gap: 12px; } .console { margin: 0 16px 20px; } footer { padding: 0 16px 24px; }
+    .cols { grid-template-columns: minmax(0,1fr); } h1 { font-size: 19px; } select { min-width: 0; width: 100%; } .toolbar { gap: 8px; }
+  }
+
+  /* Studio pass: editorial paper, deep ink and one warm signal color. */
+  :root { --ink:#162522; --muted:#53625c; --line:#d8ddd6; --bg:#f3f1e8; --card:#fffdf7; --accent:#12604d; --needs:#b34b3b; --waiting:#a26a20; --risk:#934c37; --changed:#3d6f77; }
+  body { color:var(--ink); background:var(--bg); font-family:Georgia,"Times New Roman",serif; font-size:16px; line-height:1.55; }
+  header { padding:28px 42px 23px; background:#f7f5ed; border-bottom:1px solid #cbd1c9; position:relative; }
+  header:after { content:""; position:absolute; left:42px; right:42px; bottom:-1px; height:3px; background:linear-gradient(90deg,#12604d 0 15%,transparent 15% 100%); }
+  h1 { font-family:Georgia,serif; font-size:34px; letter-spacing:-1.4px; font-weight:600; color:#183b32; }
+  .one-liner { font-family:system-ui,sans-serif; font-size:13px; letter-spacing:.015em; }
+  .pills { margin-top:15px; gap:7px; }
+  .pill { font-family:system-ui,sans-serif; font-size:10px; letter-spacing:.07em; padding:4px 10px; border-color:#d4d7ce; color:#58625b; background:#fbfaf4; }
+  .pill.mcp { background:#e6efe8; border-color:#b9cec0; color:#174c3f; }
+  .pill.sample { font-size:11px; background:#f8eadc; border-color:#e7c8a9; color:#804b29; }
+  .wrap { max-width:1600px; margin:0 auto; padding:28px 42px 34px; gap:24px; grid-template-columns:minmax(0,1fr) 300px; }
+  .toolbar { padding-bottom:12px; border-bottom:1px solid #d7dbd2; gap:9px; }
+  select,textarea,input[type=text] { border-color:#cdd3ca; background:#fffdf8; border-radius:4px; font-family:system-ui,sans-serif; }
+  button { border-radius:4px; font-family:system-ui,sans-serif; transition:transform .16s ease,background-color .16s ease,border-color .16s ease; }
+  button:hover:not(:disabled) { transform:translateY(-1px); border-color:#87968d; }
+  button.primary { background:#183f35; border-color:#183f35; }
+  button.primary:hover:not(:disabled) { background:#0e5945; }
+  .board-desc { font-family:system-ui,sans-serif; font-size:12px; }
+  .how-it-works { font-family:system-ui,sans-serif; padding:8px 10px; border-left:2px solid #bb744c; background:#edece3; }
+  .brief-summary { font-family:system-ui,sans-serif; background:#e4eee7; border-color:#c0d2c4; color:#244b3e; border-radius:4px; padding:10px 14px; animation:arrive .35s ease-out both; }
+  .cols { gap:14px; }
+  .col { border-radius:4px; border-color:#d9ddd5; background:#fbfaf5; padding:14px; }
+  .col h2 { font-family:system-ui,sans-serif; letter-spacing:.12em; font-size:10px; }
+  .card { border-radius:3px; border-color:#e0e1d9; background:#fffef9; padding:11px; transition:transform .18s ease,box-shadow .18s ease; }
+  .card:hover { transform:translateY(-2px); box-shadow:0 5px 16px #20382a12; }
+  .card .key,.card .meta,.card .why,.card .summary { font-family:system-ui,sans-serif; }
+  .card .why { line-height:1.45; }
+  aside { gap:12px; }
+  .panel { border-radius:4px; background:#f9f7ef; border-color:#d8ddd5; padding:16px; }
+  .panel h3 { font-family:system-ui,sans-serif; font-size:10px; letter-spacing:.13em; color:#315448; }
+  .panel .sub,.delta-row { font-family:system-ui,sans-serif; }
+  .console { margin-left:42px; margin-right:42px; border-radius:4px; border-color:#d7dbd2; background:#f9f7ef; }
+  .console-head h3 { font-family:system-ui,sans-serif; letter-spacing:.1em; font-size:10px; }
+  footer { max-width:1500px; margin:0 auto; padding:8px 42px 28px; font-family:system-ui,sans-serif; font-size:11px; line-height:1.55; }
+  .source-credit { border-color:#d7dbd2; }
+  .pill, .brief-summary, .how-it-works, .panel, .card, .col h2, .board-desc, .console-head h3 { font-family:system-ui,sans-serif; }
+  .pill { font-size:10px; letter-spacing:.05em; }
+  .pill.sample { font-size:11px; }
+  .card .summary { font-size:14px; }
+  .card .meta, .card .why { font-size:11.5px; }
+  .col h2 { font-size:10px; }
+  .panel .sub, .delta-row { font-size:12px; }
+  .toolbar, .board-desc { font-size:12px; }
+  .how-it-works { font-size:12px; }
+  .assistant { margin:36px auto 0; max-width:1500px; padding:0 42px; }
+  #assistant-heading { font-family:Georgia,serif; font-size:25px; letter-spacing:-.4px; color:#183b32; }
+  #assistant>p { font-family:system-ui,sans-serif; font-size:13px; }
+  #agent-app .ns-header { background:#f7f5ed; border-bottom-color:#245b4a; }
+  #agent-app .ns-title { font-family:Georgia,serif; }
+  #agent-app .ns-chat,#agent-app .ns-anode,#agent-app .ns-agents { border-radius:4px; }
+  #agent-app .ns-msg { border-radius:4px; }
+  #agent-app .ns-llmbadge { letter-spacing:.06em; }
+  .console-body[hidden] { display:none; }
+  @keyframes arrive { from { opacity:0; transform:translateY(5px) } to { opacity:1; transform:translateY(0) } }
+  @media(max-width:1100px) { .wrap{padding:22px 24px;grid-template-columns:minmax(0,1fr)} .console{margin-left:24px;margin-right:24px} .assistant{padding:0 24px} header{padding-left:24px;padding-right:24px} header:after{left:24px;right:24px} }
+  @media(max-width:620px) { header{padding:20px 16px} h1{font-size:28px} .wrap{padding:16px} .console{margin:0 16px 18px} footer{padding:6px 16px 22px} .assistant{padding:0 16px} #assistant-heading{font-size:22px} .cols{gap:10px} .cols { grid-template-columns:minmax(0,1fr); } select{min-width:0;width:auto;max-width:100%} .brief-summary{font-size:12px} #agent-app.ns-composed-app [data-ns-slot="chat"] { height:560px; } #agent-app.ns-composed-app [data-ns-slot="chat"]>.ns-chat { min-height:0; } #agent-app .ns-header{gap:4px;padding:7px 8px;align-items:center} #agent-app .ns-title{font-size:14px;max-width:90px;line-height:1.2} #agent-app .ns-breadcrumb{font-size:10px;max-width:70px;overflow:hidden;text-overflow:ellipsis} #agent-app .ns-devtoggle{font-size:10px;padding:4px 6px} #agent-app .ns-llmbadge{font-size:9px;padding:3px 5px;max-width:112px;white-space:normal;text-align:center} #agent-app .ns-chat{min-width:0} #agent-app .ns-inputbar{flex-wrap:wrap} #agent-app .ns-input{min-width:0;flex:1 1 150px} #agent-app .ns-send,#agent-app #ns-newchat{font-size:12px;padding:6px 8px} #agent-app .ns-msg{max-width:94%;font-size:14px} }
+  @media(prefers-reduced-motion:reduce) { *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important} }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <h1>ShiftRelay</h1>
+    <span class="one-liner">A shift handover agent another website can call.</span>
+  </div>
+  <div class="pills">
+    <span class="pill mcp">Open Agentic Web, read-only peer tool</span>
+    <span class="pill">Tools &amp; Toolkits for AI Agents</span>
+    <span class="pill">Human+Tech Week</span>
+    <span class="pill sample" id="sample-pill">Fictional seeded sample data · no live Jira</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <main>
+    <div class="toolbar">
+      <label for="board" class="one-liner">Board</label>
+      <select id="board" data-board-select aria-label="Board"></select>
+      <button class="primary" data-action="generate" id="generate">Generate brief</button>
+      <button data-action="delta" id="delta-btn">What changed since the last handover</button>
+    </div>
+    <p class="board-desc" id="board-desc"></p>
+    <p class="board-desc">Rule-based summary of fictional sample records. Counts are generated from the selected board; each card shows its reason.</p>
+    <details class="how-it-works"><summary>What each bucket means</summary><p><b>Needs action now:</b> stale in-progress work or high-priority work left untouched past a shift. <b>Waiting:</b> blocked or awaiting another person's response. <b>At risk:</b> due soon, unassigned critical work or long-stalled work. <b>Changed:</b> updated within the eight-hour demo handover window. Each issue appears once, with its rule and reason shown.</p></details>
+    <div class="cols" id="cols"></div>
+  </main>
+
+  <aside>
+    <section class="panel">
+      <h3>How to read this</h3>
+      <p class="sub" id="delta-sub">Choose a board and generate its brief first. This is a fixed-window example, not a recorded shift history.</p>
+      <div id="delta-list"></div>
+    </section>
+
+    <section class="panel">
+      <h3>What the caller connection does</h3>
+      <p class="sub">The demo includes a separate website that can ask the ShiftRelay network for a handover. Its request is shown for approval first. Approving allows one read-only peer request; declining sends no request. This entry has no public MCP server endpoint.</p>
+    </section>
+
+    <section class="panel">
+      <h3>About this prototype</h3>
+      <p class="sub">Fictional seeded boards only. Deterministic rules show why each item is surfaced. No live Jira, customer data, sent messages or measured impact. The page network shares only a read-only brief.</p>
+    </section>
+  </aside>
+</div>
+
+<section class="console">
+  <div class="console-head" id="console-toggle">
+    <h3>Browser-side MCP trace <span style="text-transform:none;letter-spacing:0;color:#97a1ad">(click to open)</span></h3>
+    <span class="one-liner" id="console-count">0 messages</span>
+  </div>
+  <div class="console-body" id="console-body" hidden></div>
+</section>
+
+<footer>
+  <span>Fictional demo data. No live Jira, customer data, public issue feed or measured team impact. The peer action is read-only. The no-key assistant response is a deterministic mock, not an LLM. A real provider answer requires your own key.</span>
+  <span class="source-credit">ShiftRelay adapts the MIT-licensed <a href="https://github.com/mohamed-oda245/shiftbrief">Shiftbrief source project</a>, retaining its attribution and license. This demo is separate from the source's MCP server and is not a hosted MCP endpoint.</span>
+</footer>
+
+<link rel="stylesheet" href="./assistant.css">
+<script type="module" src="./app.js"></script>
+<script type="module" src="./site.js"></script>
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask ShiftRelay about the selected demo board</h2>
+  <p>Try “What needs action now on clinic-ops?” or ask what is waiting, at risk or changed this shift. The mock can only summarize data from the selected board.</p>
+  <p class="assistant-note">Your question and the selected demo board data the assistant reads go to the provider shown in AI model settings. Fictional examples only, not live Jira.</p>
+  <p id="assistant-status" role="status">Loading the browser agent. The deterministic board and peer demo work without a real model provider.</p>
+  <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
+</section>
+
+</body>
+</html>

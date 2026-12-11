@@ -2,11 +2,6 @@
 
 ShiftRelay is an Open Agentic Web prototype for shift handovers. It adapts the MIT-licensed [Shiftbrief source project](https://github.com/mohamed-oda245/shiftbrief), retaining its attribution and license.
 
-
-## Repository scope and deployed demo
-
-This repository is a compact review package: it carries the action source, agent manifest, resolved network JSON, peer bridge, tests and license notice. It intentionally omits the browser runtime and full site assets, so it is not a standalone runnable deployment. The ShiftRelay demo is the separate static site built from the full project tree; the deployed demo carries that full build, including its browser runtime and interface. The caller is hosted separately so its peer request comes from a distinct origin.
-
 ## What it does
 
 A shift handover often leaves the next person with a board but not the reason work is blocked, stale or urgent. ShiftRelay turns a board snapshot into four buckets, with a named rule and plain reason on each surfaced item. A separate caller website can request the same brief through a peer call that asks the visitor before contacting ShiftRelay.

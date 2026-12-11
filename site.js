@@ -1,0 +1,11 @@
+const status = document.querySelector('#assistant-status');
+try {
+  const { boot } = await import('./runtime/index.js');
+  const booted = await boot('#agent-app', { originUrl: new URL('./', import.meta.url).href, sandboxWorkerUrl: new URL('runtime/sandbox-worker.js', import.meta.url).href });
+  const engine = booted.engine;
+  window.shiftRelayEngine = engine;
+  status.textContent = 'Assistant ready. Add your own model key in settings to chat.';
+} catch (error) {
+  status.textContent = 'Assistant could not load. The deterministic demo page still works.';
+  console.error(error);
+}

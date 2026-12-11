@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "shiftrelay_handover",
+  "front_man": "shiftrelay_assistant",
+  "available": false,
+  "reason": "Static browser runtime; no public MCP facade."
+}

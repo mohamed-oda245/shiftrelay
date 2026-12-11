@@ -1,0 +1,205 @@
+// The demo page: an MCP client and the MCP server from shiftbrief.js, connected in the page over an
+// in-memory transport, plus the page logic. Built into mcp.bundle.js with esbuild; index.html loads
+// the bundle only.
+import { createStore, dispatch } from './shiftbrief.js';
+
+// A minimal MCP client: the same three JSON-RPC methods every MCP client sends, over a loopback
+// into the tool table in shiftbrief.js. The Node server binds that same table to the MCP SDK.
+async function connect({ onMessage } = {}) {
+  const store = createStore();
+  const log = [];
+  let id = 0;
+  const rpc = async (method, params) => {
+    const req = { jsonrpc: '2.0', id: ++id, method, params };
+    log.push({ from: 'client', to: 'server', message: req });
+    onMessage?.({ from: 'client', to: 'server', message: req });
+    const result = await dispatch(method, params, store);
+    const res = { jsonrpc: '2.0', id: req.id, result };
+    log.push({ from: 'server', to: 'client', message: res });
+    onMessage?.({ from: 'server', to: 'client', message: res });
+    return result;
+  };
+  await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'shiftbrief-demo', version: '0.1.0' } });
+  return {
+    store,
+    log,
+    tools: async () => (await rpc('tools/list', {})).tools,
+    async call(name, args = {}) {
+      try {
+        const res = await rpc('tools/call', { name, arguments: args });
+        const text = res.content?.find((c) => c.type === 'text')?.text ?? '';
+        let data = null;
+        try { data = JSON.parse(text); } catch { data = text; }
+        return { data, raw: res, isError: Boolean(res.isError) };
+      } catch (err) {
+        return { data: String(err.message || err), raw: null, isError: true };
+      }
+    }
+  };
+}
+
+// ---------------------------------------------------------------- page logic
+const $ = (sel) => document.querySelector(sel);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids) n.append(k);
+  return n;
+};
+
+const BUCKET_LABELS = { needs_action: 'Needs action now', waiting_on: 'Waiting on others', at_risk: 'At risk', changed: 'Changed this shift' };
+const DELTA_LABELS = { new: 'new', moved: 'moved', closed: 'closed', reassigned: 'reassigned', commented: 'commented' };
+
+let sb = null;
+let boardId = null;
+let messageCount = 0;
+
+function renderConsole(entry) {
+  messageCount += 1;
+  $('#console-count').textContent = `${messageCount} message${messageCount === 1 ? '' : 's'}`;
+  const body = $('#console-body');
+  const m = entry.message || {};
+  const kind = m.method ? m.method : m.id !== undefined && m.result ? 'result' : m.error ? 'error' : 'notification';
+  const arrow = entry.from === 'client' ? 'client -> server' : 'server -> client';
+  const row = el('div', { class: 'rpc' },
+    el('span', { class: 'dir', text: arrow + '  ' }),
+    el('span', { class: 'm', text: kind + (m.method === 'tools/call' ? ' ' + (m.params?.name || '') : '') })
+  );
+  const det = el('details');
+  det.append(el('summary', { text: 'raw JSON-RPC' }), el('pre', { text: JSON.stringify(m, null, 2) }));
+  row.append(det);
+  body.append(row);
+  body.scrollTop = body.scrollHeight;
+}
+
+async function call(name, args) {
+  const res = await sb.call(name, args);
+  if (res.isError) throw new Error(typeof res.data === 'string' ? res.data : JSON.stringify(res.data));
+  return res.data;
+}
+
+function card(item) {
+  return el('div', { class: 'card', 'data-key': item.key },
+    el('div', { class: 'key', text: item.key }),
+    el('div', { class: 'summary', text: item.summary }),
+    el('div', { class: 'meta' },
+      el('span', { text: item.status }),
+      el('span', { text: item.assignee || 'unassigned' }),
+      el('span', { text: item.priority }),
+      item.dueInDays !== null && item.dueInDays !== undefined ? el('span', { text: item.dueInDays <= 0 ? 'due today' : `due in ${item.dueInDays}d` }) : ''
+    ),
+    el('div', { class: 'why', 'data-rule': item.rule }, el('code', { text: item.rule }), document.createTextNode(item.why))
+  );
+}
+
+function renderBrief(brief) {
+  const cols = $('#cols');
+  cols.textContent = '';
+  const total = Object.values(brief.counts || {}).reduce((sum, value) => sum + value, 0);
+  const summary = el('div', { class: 'brief-summary', role: 'status' },
+    el('strong', { text: `${total} items surfaced` }),
+    el('span', { text: ` · ${brief.counts?.needs_action || 0} need action · ${brief.counts?.waiting_on || 0} waiting · ${brief.counts?.at_risk || 0} at risk · ${brief.counts?.changed || 0} changed` })
+  );
+  cols.append(summary);
+  for (const [kind, label] of Object.entries(BUCKET_LABELS)) {
+    const items = brief.buckets[kind] || [];
+    const col = el('div', { class: 'col', 'data-kind': kind, 'data-bucket': kind });
+    col.append(el('h2', {}, el('span', { text: label }), el('span', { class: 'n', text: String(items.length) })));
+    if (!items.length) col.append(el('div', { class: 'empty', text: 'Nothing here this shift.' }));
+    for (const item of items) col.append(card(item));
+    cols.append(col);
+  }
+  const select = $('#note-issue');
+  if (!select) return;
+  const current = select.value;
+  select.textContent = '';
+  const keys = [...new Set(Object.values(brief.buckets).flat().map((i) => i.key))];
+  for (const k of keys) select.append(el('option', { value: k, text: k }));
+  if (keys.includes(current)) select.value = current;
+}
+
+function renderDelta(delta) {
+  const list = $('#delta-list');
+  list.textContent = '';
+  const total = Object.values(delta.counts).reduce((a, b) => a + b, 0);
+  $('#delta-sub').textContent = total
+    ? `Changes in the seeded demo since its ${delta.since_hours_ago}h handover: ${Object.entries(delta.counts).filter(([, n]) => n).map(([k, n]) => `${n} ${DELTA_LABELS[k]}`).join(', ')}.`
+    : `No recorded changes in the seeded demo since its ${delta.since_hours_ago}h handover.`;
+  for (const kind of ['new', 'moved', 'closed', 'reassigned', 'commented']) {
+    for (const item of delta[kind] || []) {
+      list.append(el('div', { class: 'delta-row' },
+        el('span', { class: 'delta-kind', text: DELTA_LABELS[kind] }),
+        el('b', { text: item.key }),
+        el('span', { text: kind === 'commented' ? `${item.author}: ${item.body}` : item.summary })
+      ));
+    }
+  }
+}
+
+async function generate({ quiet = false } = {}) {
+  const btn = $('#generate');
+  btn.disabled = true;
+  try {
+    renderBrief(await call('get_shift_brief', { board: boardId }));
+    renderDelta(await call('get_delta_since_last_handover', { board: boardId }));
+  } catch (err) {
+    $('#cols').textContent = '';
+    $('#cols').append(el('div', { class: 'col' }, el('div', { class: 'empty', text: 'Could not build the brief: ' + err.message })));
+    if (!quiet) console.error(err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function init() {
+  sb = await connect({ onMessage: renderConsole });
+  const { boards } = await call('list_boards');
+  const select = $('#board');
+  select.textContent = '';
+  for (const b of boards) select.append(el('option', { value: b.id, text: `${b.name} (${b.issues} issues)` }));
+  boardId = boards[0].id;
+  $('#board-desc').textContent = boards[0].description;
+  $('#sample-pill').textContent = `Fictional seeded sample data · ${boards.length} boards`;
+  await generate({ quiet: true });
+}
+
+$('#board').addEventListener('change', (e) => {
+  boardId = e.target.value;
+  const opt = e.target.selectedOptions[0];
+  $('#board-desc').textContent = opt ? opt.textContent.replace(/\s*\(\d+ issues\)$/, '') : '';
+  generate();
+});
+$('#generate').addEventListener('click', () => generate());
+$('#delta-btn').addEventListener('click', async () => renderDelta(await call('get_delta_since_last_handover', { board: boardId })));
+$('#console-toggle').addEventListener('click', () => { const b = $('#console-body'); b.hidden = !b.hidden; });
+$('#note-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const key = $('#note-issue').value;
+  const body = $('#note-body').value.trim();
+  const author = $('#note-author').value.trim() || 'Shiftbrief';
+  const msg = $('#note-msg');
+  if (!body) { msg.textContent = 'Write the note first.'; return; }
+  const btn = $('[data-note-submit]');
+  btn.disabled = true;
+  try {
+    const res = await call('add_handover_note', { board: boardId, issue_key: key, note: body, author });
+    msg.textContent = `Recorded on ${res.issue} at ${new Date().toLocaleTimeString()} (${res.stored_in}). It is in the delta now.`;
+    $('#note-body').value = '';
+    await generate({ quiet: true });
+  } catch (err) {
+    msg.textContent = 'Could not record the note: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+init().catch((err) => {
+  $('#cols').textContent = '';
+  $('#cols').append(el('div', { class: 'col' }, el('div', { class: 'empty', text: 'The MCP server did not start in this browser: ' + err.message })));
+});
+
+window.Shiftbrief = { connect };

@@ -1,0 +1,30 @@
+{
+  "name": "shiftrelay",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Open agentic browser site for rule-based shift handovers",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node serve.js",
+    "dev": "node serve.js",
+    "mcp": "node serve.js --stdio",
+    "test": "node --test shiftbrief.test.js",
+    "check:network": "node dev-tools/scripts/build_network.mjs shiftrelay_handover.hocon --manifest agent-manifest.json --check",
+    "build:network": "node dev-tools/scripts/build_network.mjs shiftrelay_handover.hocon --manifest agent-manifest.json",
+    "serve:oaw": "node dev-tools/scripts/serve_site.mjs . --port 8080",
+    "check:caller": "node ../shiftrelay-caller/build_network.mjs ../shiftrelay-caller/handover_caller.hocon --manifest ../shiftrelay-caller/agent-manifest.json --check",
+    "test:open-agentic": "node --test tests-open-agentic.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "esbuild": "^0.28.2"
+  },
+  "main": "shiftbrief.js",
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}
