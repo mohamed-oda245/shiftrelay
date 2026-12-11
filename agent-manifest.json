@@ -1,0 +1,77 @@
+{
+  "brand": "ShiftRelay",
+  "networks": [
+    {
+      "name": "shiftrelay_handover",
+      "front_man": "shiftrelay_assistant",
+      "hocon": "./shiftrelay_handover.network.json",
+      "description": "Returns a deterministic, sourced handover brief from one of two fictional seeded boards. No live Jira is connected.",
+      "tags": [
+        "agentified-website",
+        "shift-handover"
+      ],
+      "sample_queries": [
+        "What needs action now on the clinic-ops board?",
+        "Which items are waiting on someone else on release-4-2?",
+        "What changed this shift on the clinic-ops board?",
+        "Which items changed this shift on clinic-ops?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "mock_router": "browser://mock",
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "No outgoing peer networks in the entry."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "shiftrelay_handover",
+    "front_man": "shiftrelay_assistant",
+    "available": false,
+    "reason": "Static browser runtime; no public MCP facade."
+  },
+  "theme": {
+    "primary": "#0a7d63"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "shiftrelay_handover",
+        "front_man": "shiftrelay_assistant",
+        "aliases": [
+          "shiftrelay_handover",
+          "shiftrelay_assistant"
+        ],
+        "url": "shiftrelay_handover"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_shift_brief"
+    ]
+  }
+}
