@@ -1,0 +1,74 @@
+# ShiftRelay
+
+ShiftRelay is an Open Agentic Web prototype for shift handovers. It adapts the MIT-licensed [Shiftbrief source project](https://github.com/mohamed-oda245/shiftbrief), retaining its attribution and license.
+
+
+## Repository scope and deployed demo
+
+This repository is a compact review package: it carries the action source, agent manifest, resolved network JSON, peer bridge, tests and license notice. It intentionally omits the browser runtime and full site assets, so it is not a standalone runnable deployment. The ShiftRelay demo is the separate static site built from the full project tree; the deployed demo carries that full build, including its browser runtime and interface. The caller is hosted separately so its peer request comes from a distinct origin.
+
+## What it does
+
+A shift handover often leaves the next person with a board but not the reason work is blocked, stale or urgent. ShiftRelay turns a board snapshot into four buckets, with a named rule and plain reason on each surfaced item. A separate caller website can request the same brief through a peer call that asks the visitor before contacting ShiftRelay.
+
+This competition demo is not a measured customer deployment. It uses clearly labelled fictional seeded boards, has no live Jira connection and makes no time-saving or outcome claim. The no-key response is a deterministic display mock, not an LLM. Visitors may use their own provider key for LLM answers; it stays in their browser and is sent only to their selected provider.
+
+## Try the demo
+
+1. Open the ShiftRelay page, choose `clinic-ops` or `release-4-2`, then select **Generate brief**.
+2. Read the count summary and the reason on each card. The page also shows the changes recorded in the seeded demo since its prior handover.
+3. Ask the on-page assistant about a board. The no-key path is labelled as a mock.
+4. Open the separate caller page and ask: “What needs action now on clinic-ops?” Review the consent card. **Allow** runs the peer query; **Decline** sends no request and returns no board data.
+
+For a live project, this entry is not ready to connect: the source adapter has not been exercised against Jira. Do not put real patient or customer information into this prototype.
+
+## What is grounded
+
+The entry exposes one read-only browser action, `get_shift_brief`, backed by deterministic rules and the selected seeded board. Each item has one bucket and includes its rule code and reason. A peer result comes from the same action. The no-key mock may format returned tool data, but does not create board facts. The UI marks mock responses so they cannot be mistaken for an LLM response.
+
+The source Shiftbrief project contains five MCP tools, including note-writing. The competition page and peer bridge deliberately expose only the read-only brief action. The original project's Jira adapter is present in the source code but has not been run against live Jira, and it is not connected to this demo.
+
+## Rule order and thresholds
+
+Rules run in order. A done issue is excluded. A blocked issue goes to waiting before other rules; a waiting status or label also goes there. Otherwise stale in-progress work goes to needs action, followed by idle high-priority work. Due-soon, unassigned critical and five-day stalled issues go to at risk. Remaining work updated inside the shift goes to changed. The first match wins, so an issue cannot appear in two buckets.
+
+| Bucket | Rule | Condition |
+|---|---|---|
+| Waiting on others | `blocked_status` | Status indicates blocked |
+| Waiting on others | `waiting_label` | Status indicates waiting, or carries the waiting label |
+| Needs action | `stale_in_progress` | In progress, no update for at least 48 hours |
+| Needs action | `high_priority_idle` | High/Highest priority, in progress, unchanged longer than the shift |
+| At risk | `due_soon` | Due within 3 days and not done |
+| At risk | `unassigned_critical` | Highest priority, no assignee |
+| At risk | `stalled_five_days` | In progress, unchanged for at least 120 hours |
+| Changed | `updated_inside_window` | Updated within the selected shift window |
+
+The thresholds and rule order are in `shiftbrief.js` and have unit tests.
+
+## Interoperability
+
+The static entry publishes an agent manifest and generated network, a read-only action bridge, and the browser runtime. The caller is a different site origin. Its network points to the ShiftRelay front agent, and its manifest permits only the configured partner origin. The browser runtime asks for consent before fetching a peer's manifest or network. A rejected consent must not contact the peer. The normal build checker verifies the network and peer wiring; `tests-open-agentic.mjs` checks the caller path and decline behavior.
+
+## Tests
+
+```bash
+npm test
+npm run test:open-agentic
+npm run check:network
+npm run check:caller
+```
+
+`npm test` covers 17 rule and MCP tests. The interoperability suite covers approved cross-origin execution, the typed read action and a declined peer request with zero peer resolutions. The two network checks validate the entry and caller manifests and generated network files.
+
+## Limits
+
+- No live Jira, customer or team data is connected. All public demo records are fictional.
+- No measured customer impact or time savings are claimed.
+- The no-key route is a deterministic mock, not language-model reasoning.
+- Peer access is read-only. The caller cannot add notes, change boards or message anyone.
+- The original Shiftbrief source includes an unexercised Jira adapter. This demo does not use it and is not itself a hosted MCP endpoint.
+- The original Shiftbrief project is bilingual in its motivation, but this prototype's UI is English.
+
+## Attribution and license
+
+This is a separate competition adaptation of [mohamed-oda245/shiftbrief](https://github.com/mohamed-oda245/shiftbrief), retaining the original MIT license. See `LICENSE` and `BUILD_LOG.md`.
