@@ -380,7 +380,8 @@ export function initPeerRun(doc = document) {
       `Their named network: resolved from that manifest and read from the same origin\n` +
       `Their read: ${peer.action ? peer.action.module : "none declared"}\n` +
       `What happens: this page reads those files, checks the network here, and runs their front agent's first step (their own read action) in this tab, so you keep the answer it returns.\n` +
-      `What does not happen: no model call, no request to their server beyond those files, and no data about you leaves this page.`;
+      `What their script can do: it runs in this page itself, not in a sandbox. It is loaded only after you allow it, and it can make network requests and read what this page keeps in your browser, so only load a peer you trust.\n` +
+      `What this page does not do: no model is called, and nothing about you is sent to their server beyond those three file reads.`;
     modal.showModal();
   });
 
