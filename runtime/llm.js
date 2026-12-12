@@ -335,6 +335,27 @@ export class LlmClient {
           return ruled;
         }
         if (err && err.siteBusy) {
+          // The route is busy, so fall the whole turn to the same rules chain the model-off
+          // path runs. That chain drives the front agent to the brief agent to the site's
+          // brief action, which is the code that already answers this question without a
+          // provider. The busy sentence below is only for when even that has nothing.
+          try {
+            const local = await localRouter.chat({ messages, tools: tools || [], onContentDelta, signal: turnSignal });
+            const ruled = !localRouter.modelWasModel;
+            this.trace?.end(span, {
+              finishReason: local.finishReason,
+              contentChars: local.content.length,
+              toolCalls: local.toolCalls.map((t) => t.function.name),
+              usage: local.usage,
+              mock: false,
+              verifiedReal: !ruled,
+              respModel: local.model,
+              routeKind: ruled ? "browser-rules" : "browser-local",
+            });
+            return local;
+          } catch (localError) {
+            this.trace?.update(span, { fallback: "rules chain failed", reason: String((localError && localError.message) || localError).slice(0, 200) });
+          }
           // The rules had nothing for this question, so the visitor gets the route's own
           // sentence as an answer - never a thrown error, never an empty bubble.
           const note = String(err.message || "").trim();
