@@ -190,7 +190,7 @@
       <span class="one-liner">A shift handover agent another website can call.</span>
     </div>
     <div class="head-actions">
-      <a class="peer-link" href="https://shiftrelay-seven.vercel.app/caller/">Try the peer call</a>
+      <a class="peer-link" href="https://mohamed-oda245.github.io/shiftrelay/caller/">Try the peer call</a>
       <span class="peer-note">Another website can ask this same agent for the brief. It shows you the request for approval first; approving allows one read-only request, and declining sends nothing.</span>
     </div>
   </div>
@@ -262,7 +262,8 @@
 </footer>
 
 <link rel="stylesheet" href="./assistant.css">
-<script>const peerLink=document.querySelector(".peer-link");if(peerLink)peerLink.href=location.hostname==="shiftrelay-seven.vercel.app"?"https://mohamed-oda245.github.io/shiftrelay/caller/":"https://shiftrelay-seven.vercel.app/caller/";</script>
+<script>// Pages is the canonical origin, so the caller link never points at the mirror.
+const peerLink=document.querySelector(".peer-link");if(peerLink)peerLink.href="https://mohamed-oda245.github.io/shiftrelay/caller/";</script>
 <script type="module" src="./app.js"></script>
 <script type="module" src="./site.js"></script>
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
