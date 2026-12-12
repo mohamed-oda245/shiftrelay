@@ -80,6 +80,7 @@ npm run check:caller
 - With the site's model switched off, the page's own rules write every answer and nothing is sent to a provider. With it on, the site-funded route above answers; if that route cannot answer, the rules write the answer and the label says so.
 - The page downloads nothing unless you open AI model settings and start the in-browser model: that fetches a 760 MB ONNX build of LFM2.5 1.2B (about 850 MB on the CPU route) into your browser. It is off until you start it, and the site-funded route above needs no download.
 - Peer access is read-only. The caller cannot add notes, change boards or message anyone.
+- GitHub Pages serves the runtime modules with a ten-minute cache (`cache-control: max-age=600`), so a label or badge can lag a change by up to ten minutes even when the file on `main` is correct. Reload, or wait ten minutes, before recording or judging what the page says.
 - The original Shiftbrief source includes an unexercised Jira adapter. This demo does not use it and is not itself a hosted MCP endpoint.
 - The original Shiftbrief project is bilingual in its motivation, but this prototype's UI is English.
 

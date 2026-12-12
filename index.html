@@ -285,7 +285,7 @@ const peerLink=document.querySelector(".peer-link");if(peerLink)peerLink.href="h
 
 <dialog id="peer-consent" style="max-width:min(560px,calc(100vw - 32px));overflow-x:hidden">
   <h2>Load a peer's network here?</h2>
-  <p>This reads two files and their read action script from the peer's origin, and runs their front agent in this tab. No model is called and nothing about you is sent.</p>
+  <p>This reads two files and their read action script from the peer's origin, and runs their front agent in this tab. No model is called, and this page sends nothing about you. Their script runs in a sandboxed frame on a separate origin, so it cannot read this page or what your browser keeps for it, and it can still make its own network requests from inside that frame.</p>
   <pre id="peer-preview" style="white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-width:100%;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace"></pre>
   <button id="peer-allow" class="primary">Allow once</button> <button id="peer-decline">Cancel</button>
 </dialog>
