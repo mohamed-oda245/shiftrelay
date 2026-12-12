@@ -12,30 +12,30 @@ ShiftRelay is an Open Agentic Web prototype for shift handovers. It adapts the M
 
 ## What it does
 
-A shift handover often leaves the next person with a board but not the reason work is blocked, stale or urgent. ShiftRelay turns a board snapshot into four buckets, with a named rule and plain reason on each surfaced item. A separate caller website can request the same brief through a peer call that asks the visitor before contacting ShiftRelay.
+A shift handover often leaves the next person with a board but not the reason work is blocked, stale or urgent. ShiftRelay turns a board snapshot into four groups, with the rule that put each item there and the reason in plain words. A separate caller website can request the same brief through a peer call that asks the visitor before contacting ShiftRelay.
 
-This competition demo is not a measured customer deployment and makes no time-saving or outcome claim. The default board is a real anonymous snapshot of public Jira issues; the other two boards are clearly labelled fictional demo data. The board brief itself needs no model: it is rule-based and renders in the page. The on-page assistant answers with the site's model by default, and the page's own rules answer whenever the model cannot; the badge above the chat says which one did. A visitor can switch the model off, and then the rules answer every question with no provider call at all. Visitors may add their own provider key instead; it stays in their browser and is sent only to their selected provider.
+This competition demo is not a measured customer deployment and makes no time-saving or outcome claim. The default board is a real anonymous snapshot of public Jira issues; the other two boards are clearly labelled fictional demo data. The board brief itself needs no model: it is rule-based and renders in the page. The on-page assistant answers with the site's model by default, and the page's own rules answer whenever the model cannot; the label above the chat says which one did. A visitor can switch the model off, and then the rules answer every question with no provider call at all. Visitors may add their own provider key instead; it stays in their browser and is sent only to their selected provider.
 
 ## Try the demo
 
 1. Open the ShiftRelay page, choose `clinic-ops` or `release-4-2`, then select **Generate brief**.
-2. Read the count summary and the reason on each card. The page also shows the changes recorded in the seeded demo since its prior handover.
-3. Ask the on-page assistant about a board. The site's model writes the answer, and the badge above the chat says which path answered. Switch **Use the site's model for free-form answers** off if you want the page's own rules to answer every question instead.
+2. Read the count summary and the reason on each card. The page also shows what changed on the board since its previous handover.
+3. Ask the on-page assistant about a board. The site's model writes the answer, and the label above the chat says which path answered. Switch **Use the site's model for free-form answers** off if you want the page's own rules to answer every question instead.
 4. Open the separate caller page and ask: “What needs action now on clinic-ops?” Review the consent card. **Allow** runs the peer query; **Decline** sends no request and returns no board data.
 
 For a live project, this entry is not ready to connect: the source adapter has not been exercised against Jira. Do not put real patient or customer information into this prototype.
 
 ## What is grounded
 
-The entry exposes one read-only browser action, `get_shift_brief`, backed by deterministic rules and the selected board. Each item has one bucket and includes its rule code and reason. A peer result comes from the same action. The page's own rules answer questions by default; the site's model, once the visitor switches it on, only picks a tool and words the answer: every fact comes from the action's result. The badge above the chat says what answered in every state, and says plainly when no model ran.
+The entry exposes one read-only browser action, `get_shift_brief`, backed by deterministic rules and the selected board. Each item sits in one group and includes its rule code and reason. A peer result comes from the same action. The site's model writes the answer by default and only picks a tool and words it: every fact comes from the action's result. When the model cannot answer, the page's own rules write it instead, and the label above the chat says which path answered in every state.
 
 The source Shiftbrief project contains five MCP tools, including note-writing. The competition page and peer bridge deliberately expose only the read-only brief action. The original project's Jira adapter is present in the source code but has not been run against live Jira, and it is not connected to this demo.
 
 ## Rule order and thresholds
 
-Rules run in order. A done issue is excluded. A blocked issue goes to waiting before other rules; a waiting status or label also goes there. Otherwise stale in-progress work goes to needs action, followed by idle high-priority work. Due-soon, unassigned critical and five-day stalled issues go to at risk. Remaining work updated inside the shift goes to changed. The first match wins, so an issue cannot appear in two buckets.
+Rules run in order. A done issue is excluded. A blocked issue goes to waiting before other rules; a waiting status or label also goes there. Otherwise stale in-progress work goes to needs action, followed by idle high-priority work. Due-soon, unassigned critical and five-day stalled issues go to at risk. Remaining work updated inside the shift goes to changed. The first match wins, so an issue cannot appear in two groups.
 
-| Bucket | Rule | Condition |
+| Group | Rule | Condition |
 |---|---|---|
 | Waiting on others | `blocked_status` | Status indicates blocked |
 | Waiting on others | `waiting_label` | Status indicates waiting, or carries the waiting label |
@@ -54,9 +54,9 @@ The published network has two agents. `shiftrelay_assistant` is the front agent 
 
 ## Models and routing
 
-`agent-manifest.json` publishes `llm_router.base_url` as the site-funded route, with `publisher_funded: true`. The page does not call it until the visitor switches the site's model on. With the switch off, which is how the page loads, the page's own rules answer every question and no request leaves the browser. With it on, the site pays for the call and the model writes the answer; if the route cannot answer, the turn finishes from the rules and the badge says the model did not answer. A visitor who brings a key is routed to the site's BYOK router instead.
+`agent-manifest.json` publishes `llm_router.base_url` as the site-funded route, with `publisher_funded: true`. The page calls it by default: the site pays for the call and the model writes the answer. If the route cannot answer, the turn finishes from the page's own rules and the label says the model did not answer. A visitor can switch the model off, and then the rules answer every question with no request leaving the browser. A visitor who brings a key is routed to the site's BYOK router instead.
 
-The runtime names the route it used in the trace and in the badge above the chat: the model that answered, or a plain statement that no model ran. `runtime/local-router.js` holds the route and the tool protocol. The badge and the settings panel name the route the browser took, and never claim a model that did not answer.
+The runtime names the route it used in the trace and in the label above the chat: the model that answered, or a plain statement that no model ran. `runtime/local-router.js` holds the route and the tool protocol. The label and the settings panel name the route the browser took, and never claim a model that did not answer.
 
 ## Interoperability
 
