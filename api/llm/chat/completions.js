@@ -91,6 +91,10 @@ function trimMessages(messages) {
   });
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function callProvider(model, payload, key) {
   const upstream = await fetch(UPSTREAM, {
     method: "POST",
@@ -146,11 +150,16 @@ export default async function handler(req, res) {
   }
 
   try {
+    // A minute bucket clears on its own, so give the same model one more try after a short
+    // pause, then move to the other model, which has a separate bucket. Only then give up.
     let result = await callProvider(PRIMARY, payload, key);
-    // 429 is this model's minute bucket; 5xx is the model itself. The other model has its own bucket.
     if (!result.ok && (result.status === 429 || result.status >= 500)) {
-      const retry = await callProvider(SECONDARY, payload, key);
-      if (retry.ok || result.status === 429) result = retry;
+      await sleep(result.status === 429 ? 1200 : 400);
+      result = await callProvider(PRIMARY, payload, key);
+    }
+    if (!result.ok && (result.status === 429 || result.status >= 500)) {
+      const other = await callProvider(SECONDARY, payload, key);
+      if (other.ok) result = other;
     }
     if (!result.ok) {
       busy(res);
