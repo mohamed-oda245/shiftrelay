@@ -51,8 +51,6 @@
   button:disabled { opacity: .55; cursor: default; }
   .board-desc { color: var(--muted); font-size: 13px; margin: -4px 0 12px; }
   #delta-sub:empty, #delta-list:empty { display: none; }
-  #delta-sub:not(:empty) { font-size:15px; color:var(--ink); font-weight:600; margin:10px 0 14px; }
-  .peer-note { flex:1 1 100%; max-width:420px; font:12.5px/1.45 system-ui,sans-serif; color:var(--muted); }
   .model-switch { display:flex; align-items:center; gap:9px; margin:14px 0 2px; padding:10px 12px; border:1px solid #b7e3d5; background:#f0f9f6; border-radius:8px; font:600 14px system-ui,sans-serif; color:#124e42; cursor:pointer; }
   .model-switch input { width:18px; height:18px; accent-color:#0a7d63; }
   .model-switch-note { margin:6px 0 14px; font:12.5px/1.5 system-ui,sans-serif; color:var(--muted); max-width:760px; }
@@ -183,7 +181,6 @@
     <span class="one-liner">A shift handover agent another website can call.</span>
     <div class="head-actions">
       <a class="peer-link" href="https://shiftrelay-seven.vercel.app/caller/">Try the peer call</a>
-      <span class="peer-note">Another website can ask this same agent for the brief. It shows you the request for approval first; approving allows one read-only request, and declining sends nothing.</span>
     </div>
   </div>
   <div class="pills">
@@ -202,6 +199,14 @@
       <p class="snapshot-note">43 read = 36 from the 48-hour query (27 in JRASERVER, 9 in CONF) + 5 unassigned high-priority + 2 updated in the last 8 hours; no issue appears in two reads. Three of the 43 match no rule (JRASERVER-79579, CONFSERVER-99629, CONFSERVER-98188), so 40 are kept: 36 needs action, 0 waiting, 2 at risk, 2 changed. All 36 needs-action cards come from the 48-hour query, the 2 at-risk cards from the unassigned high-priority read, and the 2 changed cards from the last-8-hours read. The two 48-hour links still return 27 and 9, and the 8-hour read is a closed window that still returns the same 2. Every card names the rule that kept it.</p>
       <p class="snapshot-note">A point-in-time view of real public tracker records, not a measured impact claim. Anonymous one-time snapshot, taken 12 Dec 2026. Nothing live is connected.</p>
     </details>
+  </section>
+  <section class="peer-run" aria-label="Run a peer's network in this browser">
+    <h2 class="snapshot-separation">Run a peer's network here <span>Their network file, their agent, this tab</span></h2>
+    <p class="snapshot-note">The other direction from the caller demo: instead of another site calling us, this page reads one published peer's named network from that peer's own origin, checks it here, and runs its front agent in this browser. It is a separate demonstration, and the handover brief above never depends on it, so a peer outage cannot break this page.</p>
+    <p class="snapshot-note" id="peer-terms"></p>
+    <p><button id="peer-load" class="primary">Load the peer's network</button></p>
+    <p id="peer-status" role="status">Nothing loaded yet.</p>
+    <pre id="peer-trace" hidden style="white-space:pre-wrap;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f5f7f5;padding:10px;border-radius:4px;margin:8px 0 0"></pre>
   </section>
   <h2 class="snapshot-separation">Board <span>The default board is the real anonymous Jira snapshot; the other two are fictional demo boards</span></h2>
 </header>
@@ -245,11 +250,19 @@
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask ShiftRelay about the selected demo board</h2>
   <p>Ask what needs action, is waiting, at risk or changed this shift.</p>
-  <p class="assistant-note">The badge above the chat says what answered: the site's model once it has written the answer, and the page's own rules whenever they answer instead.</p>
-  <label class="model-switch" for="site-model"><input type="checkbox" id="site-model" checked> Use the site's model for free-form answers</label>
-  <p class="model-switch-note" id="site-model-note">On: the site's model writes the answer, and if it cannot, the page's own rules answer and the badge says so. Off: the page's own rules answer every question and nothing is sent to a model.</p>
+  <p class="assistant-note">The page's own rules answer every question by default: they build the four buckets and write the answer, with no model involved and nothing sent to a provider. Switch on the site's model above if you want free-form answers written by it. The badge above the chat says what answered: rules first, and the model only once it has written the prose. Add your own key in settings to use your provider instead.</p>
+  <p id="assistant-status" role="status">Loading the browser agent. The board and peer demo work without any model, and the assistant answers from the page's own rules.</p>
+  <label class="model-switch" for="site-model"><input type="checkbox" id="site-model"> Use the site's model for free-form answers</label>
+  <p class="model-switch-note" id="site-model-note">Off: the page's own rules answer every question and nothing is sent to a model. On: the site's model writes the answer, and if it is busy the rules answer instead and the badge says so.</p>
   <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
 </section>
 
+<dialog id="peer-consent">
+  <h2>Load a peer's network here?</h2>
+  <p>This reads two files from the peer's origin and runs their front agent in this tab. No model is called and nothing about you is sent.</p>
+  <pre id="peer-preview" style="white-space:pre-wrap;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace"></pre>
+  <button id="peer-allow" class="primary">Allow once</button> <button id="peer-decline">Cancel</button>
+</dialog>
+<script type="module">import { initPeerRun } from "./peer-run.js"; initPeerRun();</script>
 </body>
 </html>
