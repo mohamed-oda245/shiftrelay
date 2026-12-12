@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a7d63'/%3E%3Ctext x='16' y='23' font-size='19' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
 <title>ShiftRelay | Shift handover briefs</title>
-  <meta name="description" content="ShiftRelay shows an anonymous Jira snapshot and four rule-based handover buckets for fictional demo boards.">
+  <meta name="description" content="ShiftRelay shows an anonymous snapshot of public Jira projects and four rule-based handover buckets, plus two clearly labelled fictional demo boards.">
 <style>
   :root {
     --ink: #0f1720; --muted: #5b6875; --line: #e3e8ee; --bg: #f6f8fa; --card: #fff;
@@ -208,7 +208,7 @@
       <button data-action="delta" id="delta-btn">What changed since the last handover</button>
     </div>
     <p class="board-desc" id="board-desc"></p>
-    <p class="board-desc"><span class="pill sample" id="sample-pill">Fictional seeded sample data</span> <span id="board-note">Counts are generated from this demo board; each card shows its reason.</span></p>
+    <p class="board-desc"><span class="pill sample" id="sample-pill">Real anonymous Jira snapshot, taken 12 Dec 2026</span> <span id="board-note">Counts are generated from the real snapshot; each card names its rule and reason, and its key opens the real issue.</span></p>
     <details class="how-it-works"><summary>What each bucket means</summary><p><b>Needs action now:</b> stale in-progress work or high-priority work left untouched past a shift. <b>Waiting:</b> blocked or awaiting another person's response. <b>At risk:</b> due soon, unassigned critical work or long-stalled work. <b>Changed:</b> updated within the eight-hour demo handover window. Each issue appears once, with its rule and reason shown.</p></details>
     <div class="cols" id="cols"></div>
   </main>
@@ -234,7 +234,7 @@
 
 <details class="developer-trust console">
   <summary>Developer / trust</summary>
-  <p>Demo boards are fictional. The 36-issue figure is a real anonymous Jira read.</p>
+  <p>The default board is a real anonymous read of public Jira projects (JRASERVER and CONF), taken 12 Dec 2026. The other two boards are fictional demo data.</p>
   <div class="console-head" id="console-toggle" hidden>
     <h3>Browser-side MCP trace</h3>
     <span class="one-liner" id="console-count"></span>
