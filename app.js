@@ -245,7 +245,10 @@ $('#note-form')?.addEventListener('submit', async (e) => {
     const res = await call('add_handover_note', { board: boardId, issue_key: key, note: body, author });
     msg.textContent = `Recorded on ${res.issue} at ${new Date().toLocaleTimeString()} (${res.stored_in}). It is in the delta now.`;
     $('#note-body').value = '';
-    await generate({ quiet: true });
+    // Start with the board chosen and nothing built: pressing Generate brief is the one
+    // action that produces the brief, so the button always changes the page.
+    $('#cols').textContent = '';
+    $('#cols').append(el('div', { class: 'empty', text: 'Press Generate brief to build the handover brief for this board.' }));
   } catch (err) {
     msg.textContent = 'Could not record the note: ' + err.message;
   } finally {
