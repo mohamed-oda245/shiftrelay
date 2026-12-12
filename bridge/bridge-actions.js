@@ -4,7 +4,7 @@ import { buildBrief, createStore } from '../shiftbrief.js';
 const store = createStore();
 const boards = store.listBoards();
 const byId = new Map(boards.map((b) => [b.id, b]));
-const CALLERS = ['https://raw.githack.com'];
+const CALLERS = ['https://shiftrelay-seven.vercel.app', 'https://mohamed-oda245.github.io'];
 export function registerActions(actions) {
   actions.register({
     name: 'get_shift_brief',
