@@ -1,0 +1,15 @@
+{
+  "metadata": {
+    "description": "Deliberately malformed network used by the caller's refusal demo. It is never loaded for a real request. Its front agent declares no downstream tools, so the runtime refuses it."
+  },
+  "tools": [
+    {
+      "name": "shiftrelay_assistant",
+      "function": {
+        "description": "A front agent that declares no downstream tools.",
+        "parameters": { "type": "object", "properties": { "request": { "type": "string" } } }
+      },
+      "instructions": "Deliberately malformed fixture for the refusal demo: this front agent declares no tools."
+    }
+  ]
+}
