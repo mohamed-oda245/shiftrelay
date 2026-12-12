@@ -13,6 +13,9 @@ window.addEventListener("message", async (event) => {
   try { const img = new Image(); img.src = "https://ankommen-bank.pages.dev/favicon.ico" + cb; out.img = "set"; } catch (e) { out.img = "blocked " + e.name; }
   try { navigator.sendBeacon("https://ankommen-bank.pages.dev/agent-manifest.json" + cb, "x"); out.beacon = "sent"; } catch (e) { out.beacon = "blocked " + e.name; }
   try { localStorage.length; out.storage = "reachable"; } catch (e) { out.storage = "blocked " + e.name; }
+  try { eval("1+1"); out.eval = "allowed"; } catch (e) { out.eval = "blocked " + e.name; }
+  try { await import("https://raw.githubusercontent.com/cognizant-ai-labs/agentic-web/main/README.md?m=" + cb); out.dynImport = "allowed"; } catch (e) { out.dynImport = "blocked " + e.name; }
+  try { const f = new Function("return 2"); out.newFunction = "allowed"; } catch (e) { out.newFunction = "blocked " + e.name; }
   out.origin = String(location.origin);
   parent.postMessage({type:"probe-reply", out}, "*");
 });
