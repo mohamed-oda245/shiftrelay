@@ -20,21 +20,16 @@
   .wordmark { font:600 13px/1 system-ui,sans-serif; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; }
   .head-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
   .peer-link { display:inline-block; padding:8px 12px; background:#183f35; color:white; text-decoration:none; font:600 12px system-ui,sans-serif; border-radius:4px; }
-  .snapshot { margin-top:18px; max-width:1100px; padding:12px 14px; border:1px solid #d8ddd6; background:#fbfaf5; }
-  .snapshot-separation { margin:14px 0 0; padding-top:12px; border-top:1px solid #d7dbd2; font:600 14px system-ui,sans-serif; color:#315448; }
-  .snapshot-separation span { margin-left:8px; font:12px system-ui,sans-serif; color:var(--muted); }
-  .wrap { margin-top:18px; border-top:1px solid #d7dbd2; }
-  .console-count-empty { display:none; }
+  .snapshot { margin-top:18px; max-width:1100px; }
   .snapshot-counts { display:flex; flex-wrap:wrap; gap:24px; margin-bottom:8px; }
   .snapshot-stat { display:flex; align-items:baseline; gap:8px; }
   .snapshot-stat strong { font:600 32px/1 Georgia,serif; color:#183b32; }
   .snapshot-stat span { font:12px system-ui,sans-serif; color:var(--muted); }
-  .snapshot-line { margin:7px 0 0; font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; color:#43534a; overflow-wrap:break-word; word-break:normal; }
-  .snapshot-line a { display:block; margin-top:2px; }
-  .snapshot-line code { white-space:normal; overflow-wrap:break-word; word-break:normal; }
+  .snapshot-line { margin:7px 0 0; font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; color:#43534a; white-space:nowrap; overflow-x:auto; }
+  .snapshot-line code { white-space:normal; }
   .snapshot-note { margin:5px 0 0; font:11px system-ui,sans-serif; color:var(--muted); }
   [data-ns-slot="settings"] .ns-settings { max-width:300px; margin:0; }
-  #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] { position:fixed; top:58px; right:185px; z-index:100; width:min(300px,calc(100vw - 32px)); padding:0; }
+  #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] { position:fixed; top:14px; right:24px; z-index:100; width:min(300px,calc(100vw - 32px)); padding:0; }
   #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] .ns-settings { width:100%; box-shadow:0 4px 18px #122a201c; background:#f9f7ef; }
 
   .one-liner { color: var(--muted); font-size: 14px; }
@@ -156,19 +151,18 @@
   @media(max-width:1100px) { .wrap{padding:22px 24px;grid-template-columns:minmax(0,1fr)} .console{margin-left:24px;margin-right:24px} .assistant{padding:0 24px} header{padding-left:24px;padding-right:24px} header:after{left:24px;right:24px} }
   @media(max-width:620px) { header{padding:20px 16px} h1{font-size:28px} .wrap{padding:16px} .console{margin:0 16px 18px} footer{padding:6px 16px 22px} .assistant{padding:0 16px} #assistant-heading{font-size:22px} .cols{gap:10px} .cols { grid-template-columns:minmax(0,1fr); } select{min-width:0;width:auto;max-width:100%} .brief-summary{font-size:12px} #agent-app.ns-composed-app [data-ns-slot="chat"] { height:560px; } #agent-app.ns-composed-app [data-ns-slot="chat"]>.ns-chat { min-height:0; } #agent-app .ns-header{gap:4px;padding:7px 8px;align-items:center} #agent-app .ns-title{font-size:14px;max-width:90px;line-height:1.2} #agent-app .ns-breadcrumb{font-size:10px;max-width:70px;overflow:hidden;text-overflow:ellipsis} #agent-app .ns-devtoggle{font-size:10px;padding:4px 6px} #agent-app .ns-llmbadge{font-size:9px;padding:3px 5px;max-width:112px;white-space:normal;text-align:center} #agent-app .ns-chat{min-width:0} #agent-app .ns-inputbar{flex-wrap:wrap} #agent-app .ns-input{min-width:0;flex:1 1 150px} #agent-app .ns-send,#agent-app #ns-newchat{font-size:12px;padding:6px 8px} #agent-app .ns-msg{max-width:94%;font-size:14px} }
   @media(prefers-reduced-motion:reduce) { *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important} }
-  .col { display:flex; flex-direction:column; }
-  .col .card { flex:1 1 0; min-height:0; }
+  .cols { align-items:stretch; }
+  .col { height:auto; }
   .developer-trust { margin:0 42px 24px; padding:10px 14px; border:1px solid #d7dbd2; background:#f9f7ef; }
   .developer-trust>summary { cursor:pointer; font:600 12px system-ui,sans-serif; color:#315448; }
   .developer-trust>p { margin:8px 0; font:12px system-ui,sans-serif; color:var(--muted); }
   .developer-trust .console-head { padding:6px 0; cursor:pointer; }
   .developer-trust[open] .console-head { border-top:1px solid var(--line); margin-top:8px; }
   .developer-trust .console-body { max-height:260px; }
-  #agent-app .ns-llmbadge.mock { display:none !important; }
   #agent-app .ns-header { justify-content:flex-start; }
-  #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] { position:fixed; top:58px; right:185px; z-index:100; width:min(300px,calc(100vw - 32px)); padding:0; }
+  #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] { position:fixed; top:10px; right:24px; z-index:100; width:min(300px,calc(100vw - 32px)); padding:0; }
   #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] .ns-settings { width:100%; max-width:300px; margin:0; box-shadow:0 4px 18px #122a201c; background:#f9f7ef; }
-  @media(max-width:620px) { .snapshot-counts{gap:14px}.snapshot-stat strong{font-size:26px}.snapshot-line{font-size:9px}.developer-trust{margin:0 16px 20px}.head-actions{width:100%}#agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"]{top:58px;right:12px;width:min(280px,calc(100vw - 24px))} }
+  @media(max-width:620px) { .snapshot-counts{gap:14px}.snapshot-stat strong{font-size:26px}.snapshot-line{font-size:9px}.developer-trust{margin:0 16px 20px}.head-actions{width:100%}#agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"]{top:10px;right:12px;width:min(280px,calc(100vw - 24px))} }
 </style>
 </head>
 <body>
@@ -189,11 +183,10 @@
       <div class="snapshot-stat"><strong>10</strong><span>unassigned</span></div>
       <div class="snapshot-stat"><strong>13</strong><span>untouched for over a year</span></div>
     </div>
-    <p class="snapshot-line">On jira.atlassian.com (public, anonymous, no login): <a href="https://jira.atlassian.com/rest/api/2/search?jql=project%20%3D%20JRASERVER%20AND%20status%20%3D%20%22In%20Progress%22%20AND%20updated%20%3C%3D%20-2d%20ORDER%20BY%20updated%20ASC&amp;maxResults=100&amp;fields=key%2Csummary%2Cassignee%2Cupdated%2Cpriority%2Cstatus%2Cduedate"><code>project = JRASERVER AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code></a> · <a href="https://jira.atlassian.com/rest/api/2/search?jql=project%20%3D%20CONF%20AND%20status%20%3D%20%22In%20Progress%22%20AND%20updated%20%3C%3D%20-2d%20ORDER%20BY%20updated%20ASC&amp;maxResults=100&amp;fields=key%2Csummary%2Cassignee%2Cupdated%2Cpriority%2Cstatus%2Cduedate"><code>project = CONF AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code></a></p>
+    <p class="snapshot-line"><code>project = JRASERVER AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code> · <code>project = CONF AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code></p>
     <p class="snapshot-note">27 in JRASERVER · 9 in CONF</p>
     <p class="snapshot-note">A point-in-time view of real public tracker records, not a measured impact claim. Anonymous one-time snapshot, taken 12 Dec 2026. Nothing live is connected.</p>
   </section>
-  <h2 class="snapshot-separation">Demo board <span>Fictional seeded data</span></h2>
 </header>
 
 <div class="wrap">
@@ -232,9 +225,9 @@
 <details class="developer-trust console">
   <summary>Developer / trust</summary>
   <p>Demo boards are fictional. The 36-issue figure is a real anonymous Jira read.</p>
-  <div class="console-head" id="console-toggle" hidden>
+  <div class="console-head" id="console-toggle">
     <h3>Browser-side MCP trace</h3>
-    <span class="one-liner" id="console-count"></span>
+    <span class="one-liner" id="console-count">0 messages</span>
   </div>
   <div class="console-body" id="console-body" hidden></div>
 </details>
@@ -244,7 +237,6 @@
 </footer>
 
 <link rel="stylesheet" href="./assistant.css">
-<script>const peerLink=document.querySelector(".peer-link");if(peerLink)peerLink.href=location.hostname==="shiftrelay-seven.vercel.app"?"https://mohamed-oda245.github.io/shiftrelay/caller/":"https://shiftrelay-seven.vercel.app/caller/";</script>
 <script type="module" src="./app.js"></script>
 <script type="module" src="./site.js"></script>
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
