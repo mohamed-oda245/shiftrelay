@@ -219,24 +219,12 @@ export class LlmClient {
       if (hostOf(this.baseUrl) === "api.anthropic.com") {
         headers["anthropic-dangerous-direct-browser-access"] = "true";
       }
-      // The publisher-funded route refuses with a plain line when its shared model is busy.
-      // That is transient, so ask again before giving up: otherwise a busy second turns every
-      // answer into the page's rules and the visitor never sees the model write anything.
-      let resp;
-      for (let attempt = 0; ; attempt += 1) {
-        resp = await fetch(`${this.baseUrl}/chat/completions`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify(body),
-          signal: turnSignal,
-        });
-        if (resp.ok) break;
-        const peek = attempt < 2 ? await resp.clone().text().catch(() => "") : "";
-        const busy = resp.status === 429 || resp.status === 503 || /busy right now/i.test(peek);
-        if (!busy || attempt >= 2) break;
-        this.trace?.update(span, { retrying: attempt + 1, httpStatus: resp.status });
-        await new Promise((resolve) => setTimeout(resolve, 900 * (attempt + 1)));
-      }
+      const resp = await fetch(`${this.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+        signal: turnSignal,
+      });
       if (!resp.ok) {
         const txt = await resp.text().catch(() => "");
         // A publisher-funded router's plain-text refusal (its free allowance is used
@@ -259,6 +247,12 @@ export class LlmClient {
       const routeKind = resp.headers.get("X-Nsdeploy-LLM-Route") || "";
       const result = await this._readSse(resp, onContentDelta, span, turnSignal);
       if (turnTimer) clearTimeout(turnTimer);
+      // The site-funded route caps the answer so one call fits the free-tier budget. A
+      // cut-off list would read as a broken brief, so finish this turn from the rules,
+      // which render the whole bucket and label themselves.
+      if (this.publisherFunded && result && result.finishReason === "length") {
+        throw new Error("answer truncated by the output cap");
+      }
       this._ruleOnly = 0;
       const respMock = isMockResponse(this.mock, routeKind, result.model);
       this.trace?.end(span, {
@@ -277,7 +271,7 @@ export class LlmClient {
       // A site-funded route that fails must not cost the visitor an answer: the page's own
       // rule-based brief needs no provider at all, so fall back to it and say so in the trace.
       if (this.publisherFunded) {
-        if ((turnCtl && turnCtl.signal.aborted) || /timed out|abort/i.test(String(err && err.message || err))) this._ruleOnly = 1;
+        if ((turnCtl && turnCtl.signal.aborted) || /timed out|abort|truncated/i.test(String(err && err.message || err))) this._ruleOnly = 1;
         const ruled = ruleBasedAnswer(messages, tools || []);
         if (ruled && ruled.toolCalls && ruled.toolCalls.length) {
           // Nothing has been read yet: hand back the rule-based tool call so the next turn
