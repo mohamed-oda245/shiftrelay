@@ -183,7 +183,7 @@ function renderMeasured(brief) {
   const option = $('#board') && $('#board').selectedOptions[0];
   const read = option ? Number((option.textContent.match(/\((\d+) issues\)/) || [])[1]) : NaN;
   const counted = Number.isFinite(read)
-    ? `Read ${read} real in-progress issues from the two public projects; these rules kept ${items.length} and put them in the four groups below.`
+    ? `Read ${read} real open issues from the two public projects; these rules kept ${items.length} and put them in the four groups below.`
     : `These rules kept ${items.length} real issues.`;
   desc.textContent = `${base} ${counted} ${overWeek} of the ${items.length} have had no update for more than a week, and the longest silence is ${longest} days.`;
 }
