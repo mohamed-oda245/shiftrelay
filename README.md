@@ -14,20 +14,20 @@ ShiftRelay is an Open Agentic Web prototype for shift handovers. It adapts the M
 
 A shift handover often leaves the next person with a board but not the reason work is blocked, stale or urgent. ShiftRelay turns a board snapshot into four buckets, with a named rule and plain reason on each surfaced item. A separate caller website can request the same brief through a peer call that asks the visitor before contacting ShiftRelay.
 
-This competition demo is not a measured customer deployment. It uses clearly labelled fictional seeded boards, has no live Jira connection and makes no time-saving or outcome claim. The no-key response is a deterministic display mock, not an LLM. Visitors may use their own provider key for LLM answers; it stays in their browser and is sent only to their selected provider.
+This competition demo is not a measured customer deployment. It uses clearly labelled fictional seeded boards, has no live Jira connection and makes no time-saving or outcome claim. The board brief itself needs no model: it is rule-based and renders in the page. For an answer in words with no key, the page uses Chrome's built-in model, which runs inside the visitor's own browser, when that browser has it ready. Visitors may add their own provider key instead; it stays in their browser and is sent only to their selected provider.
 
 ## Try the demo
 
 1. Open the ShiftRelay page, choose `clinic-ops` or `release-4-2`, then select **Generate brief**.
 2. Read the count summary and the reason on each card. The page also shows the changes recorded in the seeded demo since its prior handover.
-3. Ask the on-page assistant about a board. The no-key path is labelled as a mock.
+3. Ask the on-page assistant about a board. The brief needs no model. With no key, a written answer comes from Chrome's built-in model when the browser has one, and the badge above the chat names the model that actually answered.
 4. Open the separate caller page and ask: “What needs action now on clinic-ops?” Review the consent card. **Allow** runs the peer query; **Decline** sends no request and returns no board data.
 
 For a live project, this entry is not ready to connect: the source adapter has not been exercised against Jira. Do not put real patient or customer information into this prototype.
 
 ## What is grounded
 
-The entry exposes one read-only browser action, `get_shift_brief`, backed by deterministic rules and the selected seeded board. Each item has one bucket and includes its rule code and reason. A peer result comes from the same action. The no-key mock may format returned tool data, but does not create board facts. The UI marks mock responses so they cannot be mistaken for an LLM response.
+The entry exposes one read-only browser action, `get_shift_brief`, backed by deterministic rules and the selected seeded board. Each item has one bucket and includes its rule code and reason. A peer result comes from the same action. The in-browser model only picks a tool and words the answer: every fact comes from the action's result. The badge above the chat names the model that answered, and says so plainly when no model ran.
 
 The source Shiftbrief project contains five MCP tools, including note-writing. The competition page and peer bridge deliberately expose only the read-only brief action. The original project's Jira adapter is present in the source code but has not been run against live Jira, and it is not connected to this demo.
 
@@ -48,6 +48,16 @@ Rules run in order. A done issue is excluded. A blocked issue goes to waiting be
 
 The thresholds and rule order are in `shiftbrief.js` and have unit tests.
 
+## The network
+
+The published network has two agents. `shiftrelay_assistant` is the front agent a visitor or another site talks to: it reads nothing itself, and hands the question to `shiftrelay_brief`. `shiftrelay_brief` reads the site's brief with the read-only `website_get_shift_brief` action, which the runtime adds from the manifest's `actions.agentTools`. Each agent carries an `allow` block (`to_downstream.sly_data` and `to_upstream.sly_data`, both empty), so nothing but the plain-language request passes down and the brief passes back up; no sly_data crosses in either direction.
+
+## Models and routing
+
+`agent-manifest.json` publishes `llm_router.base_url` as `browser://local` with `mock: false`. With no key, a written answer comes from Chrome's built-in model, through the Prompt API (LanguageModel), when that browser has it ready; nothing is downloaded and no key is used. When the browser has no built-in model, the page runs no model at all: the rule-based brief still renders, and the assistant says plainly that it has no written answer until a provider key is added. A visitor who brings a key is routed to the site's BYOK router instead.
+
+The runtime names the route it used in the trace and in the badge above the chat: the model that answered, or a plain statement that no model ran. `runtime/local-router.js` holds the route and the tool protocol. The badge and the settings panel name the route the browser took, and never claim a model that did not answer.
+
 ## Interoperability
 
 The static entry publishes an agent manifest and generated network, a read-only action bridge, and the browser runtime. The caller is a different site origin. Its network points to the ShiftRelay front agent, and its manifest permits only the configured partner origin. The browser runtime asks for consent before fetching a peer's manifest or network. A rejected consent must not contact the peer. The normal build checker verifies the network and peer wiring; `tests-open-agentic.mjs` checks the caller path and decline behavior.
@@ -67,7 +77,8 @@ npm run check:caller
 
 - No live Jira, customer or team data is connected. All public demo records are fictional.
 - No measured customer impact or time savings are claimed.
-- The no-key route is a deterministic mock, not language-model reasoning.
+- With no key, a written answer needs Chrome's built-in model. On a browser that has none, the page runs no model: the brief still renders, and the assistant says plainly that it has no written answer until a provider key is added.
+- Nothing is downloaded by this page. An earlier build offered a downloaded in-browser model; that route is not published here.
 - Peer access is read-only. The caller cannot add notes, change boards or message anyone.
 - The original Shiftbrief source includes an unexercised Jira adapter. This demo does not use it and is not itself a hosted MCP endpoint.
 - The original Shiftbrief project is bilingual in its motivation, but this prototype's UI is English.
