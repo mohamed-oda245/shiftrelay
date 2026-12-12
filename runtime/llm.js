@@ -265,7 +265,7 @@ export class LlmClient {
       // A site-funded route that fails must not cost the visitor an answer: the page's own
       // rule-based brief needs no provider at all, so fall back to it and say so in the trace.
       if (this.publisherFunded) {
-        if (/timed out/i.test(String(err && err.message || err))) this._ruleOnly = 1;
+        if ((turnCtl && turnCtl.signal.aborted) || /timed out|abort/i.test(String(err && err.message || err))) this._ruleOnly = 1;
         const ruled = ruleBasedAnswer(messages, tools || []);
         if (ruled && ruled.toolCalls && ruled.toolCalls.length) {
           // Nothing has been read yet: hand back the rule-based tool call so the next turn
