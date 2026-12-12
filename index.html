@@ -15,7 +15,8 @@
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   a { color: var(--accent); }
   header { background: #fff; border-bottom: 1px solid var(--line); padding: 18px 26px 14px; }
-  .head-row { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .head-row { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .brand { display:flex; flex-direction:column; gap:5px; }
   .headline { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
   .wordmark { font:600 13px/1 system-ui,sans-serif; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; }
   .head-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
@@ -179,8 +180,10 @@
 <body>
 <header>
   <div class="head-row">
-    <h1>ShiftRelay</h1>
-    <span class="one-liner">A shift handover agent another website can call.</span>
+    <div class="brand">
+      <h1>ShiftRelay</h1>
+      <span class="one-liner">A shift handover agent another website can call.</span>
+    </div>
     <div class="head-actions">
       <a class="peer-link" href="https://shiftrelay-seven.vercel.app/caller/">Try the peer call</a>
       <span class="peer-note">Another website can ask this same agent for the brief. It shows you the request for approval first; approving allows one read-only request, and declining sends nothing.</span>
@@ -203,14 +206,6 @@
       <p class="snapshot-note">A point-in-time view of real public tracker records, not a measured impact claim. Anonymous one-time snapshot, taken 12 Dec 2026. Nothing live is connected.</p>
     </details>
   </section>
-  <section class="peer-run" aria-label="Run a peer's network in this browser">
-    <h2 class="snapshot-separation">Run a peer's network here <span>Their network file, their agent, this tab</span></h2>
-    <p class="snapshot-note">The other direction from the caller demo: instead of another site calling us, this page reads one published peer's named network from that peer's own origin, checks it here, and runs its front agent in this browser. It is a separate demonstration, and the handover brief above never depends on it, so a peer outage cannot break this page.</p>
-    <p class="snapshot-note" id="peer-terms"></p>
-    <p><button id="peer-load" class="primary">Load the peer's network</button></p>
-    <p id="peer-status" role="status">Nothing loaded yet.</p>
-    <pre id="peer-trace" hidden style="white-space:pre-wrap;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#162522;background:#f5f7f5;border:1px solid #d8ddd6;padding:10px;border-radius:4px;margin:8px 0 0"></pre>
-  </section>
   <h2 class="snapshot-separation">Board <span>The default board is the real anonymous Jira snapshot; the other two are fictional demo boards</span></h2>
 </header>
 
@@ -231,6 +226,18 @@
   </main>
 
 </div>
+
+  <section class="peer-run" aria-label="Run a peer's network in this browser">
+    <h2 class="snapshot-separation">Run a peer's network here <span>Their network file, their agent, this tab</span></h2>
+    <p class="snapshot-note">The other direction from the caller demo: instead of another site calling us, this page reads one published peer's named network from that peer's own origin, checks it here, and runs its front agent in this browser. This peer's policy allows local actions only, so the run stops at its first remote step. It is a separate demonstration, and the handover brief above never depends on it, so a peer outage cannot break this page.</p>
+    <p class="snapshot-note" id="peer-terms"></p>
+    <p><button id="peer-load" class="primary">Load the peer's network</button></p>
+    <p id="peer-status" role="status">Nothing loaded yet.</p>
+    <details class="peer-log" style="margin-top:8px">
+      <summary>What was read</summary>
+      <pre id="peer-trace" hidden style="white-space:pre-wrap;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#162522;background:#f5f7f5;border:1px solid #d8ddd6;padding:10px;border-radius:4px;margin:8px 0 0"></pre>
+    </details>
+  </section>
 
 <details class="developer-trust console">
   <summary>Developer / trust</summary>
