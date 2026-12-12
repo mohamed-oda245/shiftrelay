@@ -193,13 +193,14 @@ class NetworkBuilder {
     } catch (error) {
       this.errors.push(`Front agent: ${error.message}`);
     }
+    const manifest = await this.loadManifest();
+    this.websiteTools = this.websiteToolNames(manifest);
     this.checkNetwork(config, network.config, frontMan);
     if (frontMan !== null) {
       this.checkReachable(network.config, frontMan);
     }
     this.checkPlaceholders(config, "network");
     this.checkComments(text);
-    const manifest = await this.loadManifest();
     if (manifest !== null) {
       this.checkManifest(manifest, network.config, frontMan);
       this.checkPlaceholders(manifest, "manifest");
@@ -610,7 +611,16 @@ class NetworkBuilder {
     const tools = Array.isArray(agent.tools) ? agent.tools : [];
     for (const tool of tools) {
       if (typeof tool === "string" && tool.startsWith("website_")) {
-        this.errors.push(`${name}: do not list ${tool} in tools. The runtime adds website_* tools from agent-manifest.json actions.agentTools.`);
+        // The runtime adds website_* tools to every agent from agent-manifest.json
+        // actions.agentTools, so listing one is never needed to call it. A peer site that
+        // reads only this published network cannot see the manifest, though, so an agent
+        // that uses a site action may declare it: accept the declaration when the manifest
+        // offers that action, and still fail a name the manifest does not offer.
+        if (this.websiteTools.includes(tool)) {
+          this.warnings.push(`${name}: lists ${tool} in tools. The runtime adds it from agent-manifest.json actions.agentTools; declaring it is accepted so a peer that reads only this network knows the agent uses it.`);
+        } else {
+          this.errors.push(`${name}: lists ${tool} in tools, but agent-manifest.json actions.agentTools does not offer it.`);
+        }
       }
     }
   }
