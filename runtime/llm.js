@@ -174,7 +174,7 @@ export class LlmClient {
     // A judge must never watch a spinner that does not end: cap the whole turn, then let the
     // publisher-funded fallback below answer from the page's own rules and say so.
     const turnCtl = this.publisherFunded ? new AbortController() : null;
-    const turnTimer = turnCtl ? setTimeout(() => turnCtl.abort(new Error("turn timed out after 25s")), 25000) : null;
+    const turnTimer = turnCtl ? setTimeout(() => turnCtl.abort(new Error("turn timed out after 35s")), 35000) : null;
     const turnSignal = turnCtl ? turnCtl.signal : signal;
     try {
       if (this.baseUrl === "browser://mock") {
