@@ -48,7 +48,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "No outgoing peer networks in the entry."
+    "note": "No outgoing peer networks: this network calls no other site. Inbound, ./bridge/action-bridge.html serves the read-only brief to the origins listed in bridge/bridge-actions.js."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
