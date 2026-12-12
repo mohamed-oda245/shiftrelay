@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a7d63'/%3E%3Ctext x='16' y='23' font-size='19' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
 <title>ShiftRelay | Shift handover briefs</title>
-<meta name="description" content="ShiftRelay turns fictional seeded board records into a rule-based handover brief, with reasons on every item and a separate consent-gated caller demo.">
+  <meta name="description" content="ShiftRelay displays a one-time anonymous Jira issue snapshot and rule-based handover briefs for fictional demo boards.">
 <style>
   :root {
     --ink: #0f1720; --muted: #5b6875; --line: #e3e8ee; --bg: #f6f8fa; --card: #fff;
@@ -15,8 +15,23 @@
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   a { color: var(--accent); }
   header { background: #fff; border-bottom: 1px solid var(--line); padding: 18px 26px 14px; }
-  .head-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-  h1 { font-size: 22px; margin: 0; letter-spacing: -.3px; }
+  .head-row { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .headline { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .wordmark { font:600 13px/1 system-ui,sans-serif; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; }
+  .head-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .peer-link { display:inline-block; padding:8px 12px; background:#183f35; color:white; text-decoration:none; font:600 12px system-ui,sans-serif; border-radius:4px; }
+  .snapshot { margin-top:18px; max-width:1100px; }
+  .snapshot-counts { display:flex; flex-wrap:wrap; gap:24px; margin-bottom:8px; }
+  .snapshot-stat { display:flex; align-items:baseline; gap:8px; }
+  .snapshot-stat strong { font:600 32px/1 Georgia,serif; color:#183b32; }
+  .snapshot-stat span { font:12px system-ui,sans-serif; color:var(--muted); }
+  .snapshot-line { margin:7px 0 0; font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; color:#43534a; white-space:nowrap; overflow-x:auto; }
+  .snapshot-line code { white-space:normal; }
+  .snapshot-note { margin:5px 0 0; font:11px system-ui,sans-serif; color:var(--muted); }
+  [data-ns-slot="settings"] .ns-settings { max-width:300px; margin:0; }
+  #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] { position:fixed; top:14px; right:24px; z-index:100; width:min(300px,calc(100vw - 32px)); padding:0; }
+  #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] .ns-settings { width:100%; box-shadow:0 4px 18px #122a201c; background:#f9f7ef; }
+
   .one-liner { color: var(--muted); font-size: 14px; }
   .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .pill { font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: #fff; }
@@ -136,6 +151,19 @@
   @media(max-width:1100px) { .wrap{padding:22px 24px;grid-template-columns:minmax(0,1fr)} .console{margin-left:24px;margin-right:24px} .assistant{padding:0 24px} header{padding-left:24px;padding-right:24px} header:after{left:24px;right:24px} }
   @media(max-width:620px) { header{padding:20px 16px} h1{font-size:28px} .wrap{padding:16px} .console{margin:0 16px 18px} footer{padding:6px 16px 22px} .assistant{padding:0 16px} #assistant-heading{font-size:22px} .cols{gap:10px} .cols { grid-template-columns:minmax(0,1fr); } select{min-width:0;width:auto;max-width:100%} .brief-summary{font-size:12px} #agent-app.ns-composed-app [data-ns-slot="chat"] { height:560px; } #agent-app.ns-composed-app [data-ns-slot="chat"]>.ns-chat { min-height:0; } #agent-app .ns-header{gap:4px;padding:7px 8px;align-items:center} #agent-app .ns-title{font-size:14px;max-width:90px;line-height:1.2} #agent-app .ns-breadcrumb{font-size:10px;max-width:70px;overflow:hidden;text-overflow:ellipsis} #agent-app .ns-devtoggle{font-size:10px;padding:4px 6px} #agent-app .ns-llmbadge{font-size:9px;padding:3px 5px;max-width:112px;white-space:normal;text-align:center} #agent-app .ns-chat{min-width:0} #agent-app .ns-inputbar{flex-wrap:wrap} #agent-app .ns-input{min-width:0;flex:1 1 150px} #agent-app .ns-send,#agent-app #ns-newchat{font-size:12px;padding:6px 8px} #agent-app .ns-msg{max-width:94%;font-size:14px} }
   @media(prefers-reduced-motion:reduce) { *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important} }
+  .cols { align-items:stretch; grid-auto-rows:1fr; }
+  .col { height:100%; }
+  .developer-trust { margin:0 42px 24px; padding:10px 14px; border:1px solid #d7dbd2; background:#f9f7ef; }
+  .developer-trust>summary { cursor:pointer; font:600 12px system-ui,sans-serif; color:#315448; }
+  .developer-trust>p { margin:8px 0; font:12px system-ui,sans-serif; color:var(--muted); }
+  .developer-trust .console-head { padding:6px 0; cursor:pointer; }
+  .developer-trust[open] .console-head { border-top:1px solid var(--line); margin-top:8px; }
+  .developer-trust .console-body { max-height:260px; }
+  #agent-app .ns-llmbadge.mock { display:none !important; }
+  #agent-app .ns-header { justify-content:flex-start; }
+  #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] { position:fixed; top:10px; right:24px; z-index:100; width:min(300px,calc(100vw - 32px)); padding:0; }
+  #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] .ns-settings { width:100%; max-width:300px; margin:0; box-shadow:0 4px 18px #122a201c; background:#f9f7ef; }
+  @media(max-width:620px) { .snapshot-counts{gap:14px}.snapshot-stat strong{font-size:26px}.snapshot-line{font-size:9px}.developer-trust{margin:0 16px 20px}.head-actions{width:100%}#agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"]{top:10px;right:12px;width:min(280px,calc(100vw - 24px))} }
 </style>
 </head>
 <body>
@@ -143,27 +171,34 @@
   <div class="head-row">
     <h1>ShiftRelay</h1>
     <span class="one-liner">A shift handover agent another website can call.</span>
+    <div class="head-actions">
+      <a class="peer-link" href="https://shiftrelay-seven.vercel.app/caller/">Try the peer call</a>
+    </div>
   </div>
   <div class="pills">
     <span class="pill mcp">Open Agentic Web, read-only peer tool</span>
-    <span class="pill sample" id="sample-pill">Fictional seeded sample data · no live Jira</span>
   </div>
-  <details class="how-it-works"><summary>Public Jira snapshot (12 Dec 2026)</summary>
-    <p>In an anonymous Jira snapshot taken 12 Dec 2026 at 03:34 Cairo, 36 issues across Atlassian's JRASERVER and CONF projects were still In Progress and had not been updated for at least 48 hours; 27 in JRASERVER and 9 in CONF, 10 unassigned, 13 untouched for over a year, oldest unmoved since 25 Nov 2022. A point-in-time view of real tracker records, not a measured impact claim.</p>
-    <p>JQL: <code>project = JRASERVER AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code><br><code>project = CONF AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code></p>
-  </details>
+  <section class="snapshot" aria-label="Public Jira snapshot">
+    <div class="snapshot-counts">
+      <div class="snapshot-stat"><strong>36</strong><span>stale, at least 48 hours</span></div>
+      <div class="snapshot-stat"><strong>10</strong><span>unassigned</span></div>
+      <div class="snapshot-stat"><strong>13</strong><span>untouched for over a year</span></div>
+    </div>
+    <p class="snapshot-line"><code>project = JRASERVER AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code> · <code>project = CONF AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code></p>
+    <p class="snapshot-note">Anonymous one-time snapshot, taken 12 Dec 2026. Nothing live is connected.</p>
+  </section>
 </header>
 
 <div class="wrap">
   <main>
     <div class="toolbar">
-      <label for="board" class="one-liner">Board</label>
-      <select id="board" data-board-select aria-label="Board"></select>
+      <label for="board" class="one-liner">Demo board</label>
+      <select id="board" data-board-select aria-label="Demo board"></select>
       <button class="primary" data-action="generate" id="generate">Generate brief</button>
       <button data-action="delta" id="delta-btn">What changed since the last handover</button>
     </div>
     <p class="board-desc" id="board-desc"></p>
-    <p class="board-desc">Rule-based summary of fictional sample records. Counts are generated from the selected board; each card shows its reason.</p>
+    <p class="board-desc"><span class="pill sample" id="sample-pill">Fictional seeded sample data</span> Counts are generated from this demo board; each card shows its reason.</p>
     <details class="how-it-works"><summary>What each bucket means</summary><p><b>Needs action now:</b> stale in-progress work or high-priority work left untouched past a shift. <b>Waiting:</b> blocked or awaiting another person's response. <b>At risk:</b> due soon, unassigned critical work or long-stalled work. <b>Changed:</b> updated within the eight-hour demo handover window. Each issue appears once, with its rule and reason shown.</p></details>
     <div class="cols" id="cols"></div>
   </main>
@@ -182,21 +217,22 @@
 
     <section class="panel">
       <h3>About this prototype</h3>
-      <p class="sub">Fictional seeded boards only. Deterministic rules show why each item is surfaced. No live Jira, customer data, sent messages or measured impact. The page network shares only a read-only brief.</p>
+      <p class="sub">Four rule-based buckets, with the reason shown on each item.</p>
     </section>
   </aside>
 </div>
 
-<section class="console">
+<details class="developer-trust console">
+  <summary>Developer / trust</summary>
+  <p>Demo boards are fictional. The 36-issue figure is a real anonymous Jira read.</p>
   <div class="console-head" id="console-toggle">
-    <h3>Browser-side MCP trace <span style="text-transform:none;letter-spacing:0;color:#97a1ad">(click to open)</span></h3>
+    <h3>Browser-side MCP trace</h3>
     <span class="one-liner" id="console-count">0 messages</span>
   </div>
   <div class="console-body" id="console-body" hidden></div>
-</section>
+</details>
 
 <footer>
-  <span>Fictional demo data. No live Jira, customer data, public issue feed or measured team impact. The peer action is read-only. The no-key assistant response is a deterministic mock, not an LLM. A real provider answer requires your own key.</span>
   <span class="source-credit">ShiftRelay adapts the MIT-licensed <a href="https://github.com/mohamed-oda245/shiftbrief">Shiftbrief source project</a>, retaining its attribution and license. This demo is separate from the source's MCP server and is not a hosted MCP endpoint.</span>
 </footer>
 
@@ -205,8 +241,8 @@
 <script type="module" src="./site.js"></script>
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask ShiftRelay about the selected demo board</h2>
-  <p>Try “What needs action now on clinic-ops?” or ask what is waiting, at risk or changed this shift. The mock can only summarize data from the selected board.</p>
-  <p class="assistant-note">Your question and the selected demo board data the assistant reads go to the provider shown in AI model settings. Fictional examples only, not live Jira.</p>
+  <p>Ask what needs action, is waiting, at risk or changed this shift.</p>
+  <p class="assistant-note">Your question and the selected demo board data the assistant reads go to the provider shown in AI model settings.</p>
   <p id="assistant-status" role="status">Loading the browser agent. The deterministic board and peer demo work without a real model provider.</p>
   <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
 </section>
