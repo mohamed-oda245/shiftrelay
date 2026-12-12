@@ -147,7 +147,9 @@ export class LlmClient {
     if (!this.mock && !this.publisherFunded && (!this.apiKey || this.apiKey === "demo")) {
       throw new Error(`An AI provider key is required for ${hostOf(this.baseUrl) || "the configured provider"}. Open ⚙ AI model settings, paste your key, then select Save and start. Your key stays in this browser and is sent only to the configured provider.`);
     }
-    assertModelForRouter(model, this.mock, hostOf(this.baseUrl));
+    // A site-funded route picks the model itself, so the model named in the network file
+    // cannot make it refuse a request. Only a visitor's own provider needs a real name.
+    if (!this.publisherFunded) assertModelForRouter(model, this.mock, hostOf(this.baseUrl));
     const span = this.trace?.start("model_call", {
       parent: parentSpan,
       origin,
