@@ -547,25 +547,31 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   // be in: model off, model on and nothing asked, rules wrote this, model fell back.
   const siteModelOn = () => !!(engine.top && engine.top.llm && engine.top.llm.rulesOnly === false);
   let lastModelRun = "none"; // "real" | "rules" | "fellback"
-  const paintBadge = (state) => {
+  // Exactly four sentences may reach the badge. State 4 is the fallback sentence for every
+  // case where the rules answered and the model did not - a busy route, a mock, a routing
+  // error - because the sentence is true in all of them; the trace carries which one it was.
+  const BADGE_TEXT = {
+    off: "\u25cf the site's model is off \u00b7 the page's rules will answer",
+    "on-idle": "\u25cf the site's model will answer",
+    model: "\u25cf the site's model wrote this",
+    rules: "\u25cf the page's rules wrote this \u00b7 the site's model did not answer"
+  };
+  const setBadge = (state, title) => {
     const b = root.querySelector(".ns-llmbadge");
     if (!b) return;
+    b.className = `ns-llmbadge ${state === "model" ? "real" : "pending"}`;
+    b.textContent = BADGE_TEXT[state] || BADGE_TEXT.rules;
+    if (title) b.title = title;
+  };
+  const paintBadge = (state) => {
     if (state === "off") {
-      b.className = "ns-llmbadge pending";
-      b.textContent = "● rules answer · site model off";
-      b.title = "The page's own rules answer every question, and no model runs until you switch the site's model on below the chat.";
+      setBadge("off", "The page's own rules answer every question, and no model runs until you switch the site's model on below the chat.");
     } else if (state === "on-idle") {
-      b.className = "ns-llmbadge pending";
-      b.textContent = "● site model on · nothing asked yet";
-      b.title = "The site's model is switched on, but no question has been asked, so no model has run.";
-    } else if (state === "rules") {
-      b.className = "ns-llmbadge pending";
-      b.textContent = "● the page's rules wrote this answer · no model";
-      b.title = "This answer came from the site's own rules and its brief action. No language model ran.";
-    } else if (state === "fellback") {
-      b.className = "ns-llmbadge pending";
-      b.textContent = "● the site's model did not answer · the rules answered";
-      b.title = "The site's model was switched on but did not answer this turn, so the page's own rules wrote the answer instead.";
+      setBadge("on-idle", "The site's model is switched on, but no question has been asked yet.");
+    } else if (state === "model") {
+      setBadge("model", "The site's model wrote this answer.");
+    } else {
+      setBadge("rules", "This answer came from the site's own rules and its brief action. No language model wrote it.");
     }
   };
   document.addEventListener("shiftrelay:site-model", (e) => paintBadge(e.detail && e.detail.on ? "on-idle" : "off"));
@@ -593,47 +599,34 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (ev.kind === "model_call") {
         const badge = root.querySelector(".ns-llmbadge");
         if (badge) {
-          if (ev.routeKind === "browser-rules") {
+          if (ev.routeKind === "site-busy") {
+            lastModelRun = "fellback";
+            setBadge("rules", "The site's shared model was busy, so the page said so instead of failing.");
+          } else if (ev.routeKind === "browser-rules") {
             lastModelRun = ev.fallback ? "fellback" : "rules";
             badge.className = "ns-llmbadge pending";
-            badge.textContent = "● rules built the groups and wrote this · no model";
-            badge.title = "This answer came from the site's own rules and its brief action. No language model ran.";
+            setBadge("rules", "This answer came from the site's own rules and its brief action. No language model ran.");
           } else if (ev.status === "error") {
             if (engine.localLLM && localRouter.state !== "ready" && localRouter.state !== "builtin") {
               // Nothing failed here: the visitor has not started the in-browser model yet.
-              badge.className = "ns-llmbadge pending";
-              badge.textContent = "in-browser model not started";
-              badge.title = localRouter.detail || "Start the in-browser model in ⚙ AI model settings.";
+              setBadge("off", localRouter.detail || "Start the in-browser model in ⚙ AI model settings.");
             } else {
-              badge.className = "ns-llmbadge error";
-              badge.textContent = "LLM ERROR — not verified";
-              badge.title = ev.error || "The configured LLM request failed.";
+              setBadge("rules", ev.error || "The configured LLM request failed, so the page's rules answered.");
             }
           } else if (ev.mock) {
             if (!engine.mockLLM) {
               routingViolation = true;
-              badge.className = "ns-llmbadge error";
-              badge.textContent = "LLM ROUTING ERROR — peer used mock";
-              badge.title = `A model call from ${ev.origin || "a linked network"} reached the mock router.`;
+              setBadge("rules", `A model call from ${ev.origin || "a linked network"} reached the mock router, so no model wrote this.`);
             } else {
-              badge.className = "ns-llmbadge mock";
-              badge.textContent = "⚠ MOCK LLM — no real model";
-              badge.title = "The endpoint returned the nsDeploy mock model.";
+              setBadge("rules", "The endpoint returned the nsDeploy mock model, so no model wrote this.");
             }
           } else if (routingViolation) {
             // Keep the violation visible; a later successful call must not hide it.
           } else if (ev.verifiedReal || ev.respModel) {
             lastModelRun = "real";
-            badge.className = "ns-llmbadge real";
-            badge.textContent = `● real LLM (${ev.respModel || ev.model}) wrote the prose · groups built by the page's rules`;
-            badge.title = `Verified response from ${ev.respModel || ev.model}.`;
+            setBadge("model", `Verified response from ${ev.respModel || ev.model}. The groups come from the page's rules.`);
           } else if (ev.phase === "end") {
-            badge.className = "ns-llmbadge real";
-            const requestedModel = ev.model || engine.modelOverride || "unknown";
-            badge.textContent = requestedModel === "unknown"
-              ? "LLM active — provider omitted model"
-              : `LLM active (requested: ${requestedModel})`;
-            badge.title = "The configured non-mock router returned a successful response, but the provider did not identify the actual model.";
+            setBadge("model", "The configured non-mock router returned a successful response, but the provider did not identify the actual model.");
           }
         }
       }
@@ -751,12 +744,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         } else if (!siteModelOn()) {
           paintBadge("rules");
         } else {
-          const badge = document.querySelector(".ns-llmbadge");
-          if (badge) {
-            badge.className = "ns-llmbadge pending";
-            badge.textContent = "● the page's rules wrote this answer · a model may have routed it";
-            badge.title = "This text came from the site's own brief rules. A model may have chosen the tools; it did not write this text.";
-          }
+          setBadge("rules", "This text came from the site's own brief rules. A model may have chosen the tools; it did not write this text.");
         }
       }
       renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);
