@@ -554,7 +554,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     off: "\u25cf the site's model is off \u00b7 the page's rules will answer",
     "on-idle": "\u25cf the site's model will answer",
     model: "\u25cf the site's model wrote this",
-    rules: "\u25cf the page's rules wrote this \u00b7 the site's model did not answer"
+    rules: "\u25cf the page's rules wrote this \u00b7 the site's model did not answer",
+    busy: "\u25cf the site's model is busy \u00b7 try again in a moment"
   };
   const setBadge = (state, title) => {
     const b = root.querySelector(".ns-llmbadge");
@@ -570,6 +571,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       setBadge("on-idle", "The site's model is switched on, but no question has been asked yet.");
     } else if (state === "model") {
       setBadge("model", "The site's model wrote this answer.");
+    } else if (state === "busy") {
+      setBadge("busy", "The site's shared model was busy, so the page said so instead of failing.");
     } else {
       setBadge("rules", "This answer came from the site's own rules and its brief action. No language model wrote it.");
     }
@@ -600,8 +603,10 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         const badge = root.querySelector(".ns-llmbadge");
         if (badge) {
           if (ev.routeKind === "site-busy") {
+            // The rules did not write this bubble: the route's own busy sentence did, so the
+            // badge says that rather than claiming the rules answered.
             lastModelRun = "fellback";
-            setBadge("rules", "The site's shared model was busy, so the page said so instead of failing.");
+            setBadge("busy", "The site's shared model was busy, so the page said so instead of failing.");
           } else if (ev.routeKind === "browser-rules") {
             lastModelRun = ev.fallback ? "fellback" : "rules";
             badge.className = "ns-llmbadge pending";
@@ -2018,4 +2023,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
+    }
