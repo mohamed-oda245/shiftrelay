@@ -219,12 +219,24 @@ export class LlmClient {
       if (hostOf(this.baseUrl) === "api.anthropic.com") {
         headers["anthropic-dangerous-direct-browser-access"] = "true";
       }
-      const resp = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
-        signal: turnSignal,
-      });
+      // The publisher-funded route refuses with a plain line when its shared model is busy.
+      // That is transient, so ask again before giving up: otherwise a busy second turns every
+      // answer into the page's rules and the visitor never sees the model write anything.
+      let resp;
+      for (let attempt = 0; ; attempt += 1) {
+        resp = await fetch(`${this.baseUrl}/chat/completions`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(body),
+          signal: turnSignal,
+        });
+        if (resp.ok) break;
+        const peek = attempt < 2 ? await resp.clone().text().catch(() => "") : "";
+        const busy = resp.status === 429 || resp.status === 503 || /busy right now/i.test(peek);
+        if (!busy || attempt >= 2) break;
+        this.trace?.update(span, { retrying: attempt + 1, httpStatus: resp.status });
+        await new Promise((resolve) => setTimeout(resolve, 900 * (attempt + 1)));
+      }
       if (!resp.ok) {
         const txt = await resp.text().catch(() => "");
         // A publisher-funded router's plain-text refusal (its free allowance is used
