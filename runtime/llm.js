@@ -126,15 +126,17 @@ export class LlmClient {
       });
       try {
         const local = await localRouter.chat({ messages, tools, onContentDelta, signal });
+        // The site's rule-based answer is not a model, and the trace says so.
+        const ruled = !localRouter.modelWasModel;
         this.trace?.end(localSpan, {
           finishReason: local.finishReason,
           contentChars: local.content.length,
           toolCalls: local.toolCalls.map((t) => t.function.name),
           usage: local.usage,
           mock: false,
-          verifiedReal: true,
+          verifiedReal: !ruled,
           respModel: local.model,
-          routeKind: "browser-local",
+          routeKind: ruled ? "browser-rules" : "browser-local",
         });
         return local;
       } catch (err) {
