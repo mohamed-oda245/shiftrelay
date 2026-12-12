@@ -115,7 +115,9 @@ function renderBrief(brief) {
     const col = el('div', { class: 'col', 'data-kind': kind, 'data-bucket': kind });
     col.append(el('h2', {}, el('span', { text: label }), el('span', { class: 'n', text: String(items.length) })));
     if (!items.length) col.append(el('div', { class: 'empty', text: 'Nothing here this shift.' }));
-    for (const item of items) col.append(card(item));
+    // Show the first few and say how many more: the heading count still states the total.
+    for (const item of items.slice(0, 8)) col.append(card(item));
+    if (items.length > 8) col.append(el('div', { class: 'empty', text: `and ${items.length - 8} more in this section` }));
     cols.append(col);
   }
   const select = $('#note-issue');
@@ -184,6 +186,7 @@ async function init() {
   select.textContent = '';
   for (const b of boards) select.append(el('option', { value: b.id, text: `${b.name} (${b.issues} issues)` }));
   boardId = boards[0].id;
+  updateHeading();
   $('#board-desc').textContent = boards[0].description;
   $('#sample-pill').textContent = `Fictional seeded sample data · ${boards.length} boards`;
   // The brief is what the Generate brief button is for, so the page starts with the board
@@ -192,8 +195,17 @@ async function init() {
   $('#cols').append(el('div', { class: 'empty', text: 'Press Generate brief to build the handover brief for this board.' }));
 }
 
+function updateHeading() {
+  const heading = document.querySelector('#assistant-heading');
+  const option = $('#board') && $('#board').selectedOptions[0];
+  if (!heading || !option) return;
+  const name = option.textContent.replace(/\s*\(\d+ issues\)$/, '');
+  heading.textContent = `Ask ShiftRelay about ${name}`;
+}
+
 $('#board').addEventListener('change', (e) => {
   boardId = e.target.value;
+  updateHeading();
   const opt = e.target.selectedOptions[0];
   $('#board-desc').textContent = opt ? opt.textContent.replace(/\s*\(\d+ issues\)$/, '') : '';
   generate();
