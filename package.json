@@ -17,7 +17,8 @@
     "build:network": "node dev-tools/scripts/build_network.mjs shiftrelay_handover.hocon --manifest agent-manifest.json",
     "serve:oaw": "node dev-tools/scripts/serve_site.mjs . --port 8080",
     "check:caller": "node ../shiftrelay-caller/build_network.mjs ../shiftrelay-caller/handover_caller.hocon --manifest ../shiftrelay-caller/agent-manifest.json --check",
-    "test:open-agentic": "node --test tests-open-agentic.mjs"
+    "test:open-agentic": "node --test tests-open-agentic.mjs",
+    "check:peer": "node scripts/check-peer-call.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
