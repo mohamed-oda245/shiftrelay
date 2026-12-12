@@ -242,6 +242,13 @@ export class LlmClient {
       // rule-based brief needs no provider at all, so fall back to it and say so in the trace.
       if (this.publisherFunded) {
         const ruled = ruleBasedAnswer(messages, tools || []);
+        if (ruled && ruled.toolCalls && ruled.toolCalls.length) {
+          // Nothing has been read yet: hand back the rule-based tool call so the next turn
+          // answers from the brief, never from the provider's error.
+          this.trace?.update(span, { fallback: "rule-based plan", reason: String(err && err.message || err).slice(0, 200) });
+          this.trace?.end(span, { finishReason: "tool_calls", toolCalls: ruled.toolCalls.map((t) => t.function.name), mock: false, verifiedReal: false, respModel: ruled.model, routeKind: "browser-rules" });
+          return ruled;
+        }
         if (ruled && ruled.content) {
           this.trace?.update(span, { fallback: "rule-based answer", reason: String(err && err.message || err).slice(0, 200) });
           this.trace?.end(span, { finishReason: "stop", contentChars: ruled.content.length, mock: false, verifiedReal: false, respModel: ruled.model, routeKind: "browser-rules" });
