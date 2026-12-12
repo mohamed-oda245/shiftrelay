@@ -31,9 +31,25 @@ export function registerActions(actions) {
         shift_hours: { type: 'number', minimum: 1, maximum: 72, description: 'Optional shift duration in hours.' }
       }
     },
-    execute: ({ board, shift_hours }) => {
+    execute: ({ board, shift_hours, bucket, limit }) => {
       const selected = resolveBoard(board);
-      return buildBrief(store.getBoard(selected.id), { thresholds: shift_hours ? { shiftHours: shift_hours } : {} });
+      const brief = buildBrief(store.getBoard(selected.id), { thresholds: shift_hours ? { shiftHours: shift_hours } : {} });
+      // An agent that asks about one bucket gets that bucket only, capped to what a model can
+      // copy faithfully: a 36-item bucket is not something a small model can restate without
+      // losing it, and a lost list reads to the visitor as "the board has nothing". The page
+      // and the cross-origin caller ask without a bucket and still get the whole brief.
+      if (!bucket) return brief;
+      const all = brief.buckets[bucket] || [];
+      const cap = Math.min(Math.max(Number(limit) || 12, 1), 20);
+      const items = all.slice(0, cap);
+      return {
+        board: brief.board,
+        bucket,
+        count: all.length,
+        returned: items.length,
+        more: Math.max(0, all.length - items.length),
+        items
+      };
     }
   });
 }
