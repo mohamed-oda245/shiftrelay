@@ -2,7 +2,7 @@
 // Changed by agentic-web. See README.md in this folder for what changed.
 
 import { assertModelForRouter, normalizeModelName } from "./model.js";
-import { isBrowserLocalRouter, localRouter } from "./local-router.js";
+import { isBrowserLocalRouter, localRouter, ruleBasedAnswer } from "./local-router.js";
 import { ProviderError } from "./provider-error.js";
 import { ProviderHttpError } from "./provider-http-error.js";
 
@@ -236,6 +236,17 @@ export class LlmClient {
       });
       return result;
     } catch (err) {
+      // A site-funded route that fails must not cost the visitor an answer: the page's own
+      // rule-based brief needs no provider at all, so fall back to it and say so in the trace.
+      if (this.publisherFunded) {
+        const ruled = ruleBasedAnswer(messages, tools || []);
+        if (ruled && ruled.content) {
+          this.trace?.update(span, { fallback: "rule-based answer", reason: String(err && err.message || err).slice(0, 200) });
+          this.trace?.end(span, { finishReason: "stop", contentChars: ruled.content.length, mock: false, verifiedReal: false, respModel: ruled.model, routeKind: "browser-rules" });
+          if (onContentDelta) onContentDelta(ruled.content);
+          return ruled;
+        }
+      }
       const friendlyError = ProviderError.friendly(err, this.baseUrl);
       if (err?.name === "AbortError" && signal?.aborted) {
         this.trace?.end(span, { status: "steered", interrupted: true });
