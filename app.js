@@ -114,8 +114,8 @@ function renderBrief(brief) {
   );
   cols.append(summary);
   for (const [kind, label] of Object.entries(BUCKET_LABELS)) {
-    const items = brief.buckets[kind] || [];
-    const col = el('div', { class: 'col', 'data-kind': kind, 'data-bucket': kind });
+    const items = brief.groups[kind] || [];
+    const col = el('div', { class: items.length ? 'col' : 'col is-empty', 'data-kind': kind, 'data-group': kind });
     col.append(el('h2', {}, el('span', { text: label }), el('span', { class: 'n', text: String(items.length) })));
     if (!items.length) col.append(el('div', { class: 'empty', text: 'Nothing here this shift.' }));
     // Show the first few and say how many more: the heading count still states the total.
@@ -132,7 +132,7 @@ function renderBrief(brief) {
   if (!select) return;
   const current = select.value;
   select.textContent = '';
-  const keys = [...new Set(Object.values(brief.buckets).flat().map((i) => i.key))];
+  const keys = [...new Set(Object.values(brief.groups).flat().map((i) => i.key))];
   for (const k of keys) select.append(el('option', { value: k, text: k }));
   if (keys.includes(current)) select.value = current;
 }
@@ -173,7 +173,7 @@ function renderDelta(delta) {
 function renderMeasured(brief) {
   const desc = $('#board-desc');
   if (!desc) return;
-  const items = Object.values(brief.buckets || {}).flat();
+  const items = Object.values(brief.groups || {}).flat();
   const base = desc.dataset.description || desc.textContent.replace(/\s*Of these .*$/, '');
   desc.dataset.description = base;
   if (brief.board?.id !== 'jira-snapshot' || !items.length) { desc.textContent = base; return; }

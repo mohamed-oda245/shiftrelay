@@ -25,9 +25,9 @@ test('the brief counts each issue once and carries a reason on every line', () =
     { ...base, key: 'A-4', updatedHoursAgo: 2 }
   ] };
   const brief = buildBrief(board);
-  const keys = Object.values(brief.buckets).flat().map((i) => i.key);
+  const keys = Object.values(brief.groups).flat().map((i) => i.key);
   assert.equal(new Set(keys).size, keys.length);
-  for (const item of Object.values(brief.buckets).flat()) assert.ok(item.rule && item.why);
+  for (const item of Object.values(brief.groups).flat()) assert.ok(item.rule && item.why);
   assert.equal(brief.counts.needs_action, 1);
   assert.equal(brief.counts.waiting_on, 1);
   assert.equal(brief.counts.at_risk, 1);

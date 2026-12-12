@@ -28,7 +28,7 @@ export function registerActions(actions) {
       required: ['board'],
       properties: {
         board: { type: 'string', enum: boards.map((board) => board.id), description: 'Board ID: jira-snapshot, clinic-ops or release-4-2.' },
-        bucket: { type: 'string', enum: ['needs_action', 'waiting_on', 'at_risk', 'changed'], description: 'Optional: return only this bucket. Pass the bucket the question asks about so the reply stays small enough to read in one go.' },
+        bucket: { type: 'string', enum: ['needs_action', 'waiting_on', 'at_risk', 'changed'], description: 'Optional: return only this group. Pass the group the question asks about so the reply stays small enough to read in one go.' },
         shift_hours: { type: 'number', minimum: 1, maximum: 72, description: 'Optional shift duration in hours.' }
       }
     },
@@ -36,14 +36,13 @@ export function registerActions(actions) {
       const selected = resolveBoard(board);
       const brief = buildBrief(store.getBoard(selected.id), { thresholds: shift_hours ? { shiftHours: shift_hours } : {} });
       const wanted = String(bucket || '').trim();
-      if (!wanted || !brief.buckets || !Object.prototype.hasOwnProperty.call(brief.buckets, wanted)) return brief;
+      if (!wanted || !brief.groups || !Object.prototype.hasOwnProperty.call(brief.groups, wanted)) return brief;
       // One bucket keeps the reply inside the route's per-message clamp, so the model
       // reads the items themselves instead of a brief cut off after the counts.
-      return {
-        ...brief,
-        buckets: { [wanted]: brief.buckets[wanted] },
-        counts: { [wanted]: (brief.counts || {})[wanted] ?? brief.buckets[wanted].length }
-      };
+      // Every count stays. The chat header sums counts to state the board total, so a
+      // trimmed counts object made that header say "36 items in the brief" on a 40-item
+      // board while the page said 40. Only the items are trimmed.
+      return { ...brief, groups: { [wanted]: brief.groups[wanted] } };
     }
   });
 }

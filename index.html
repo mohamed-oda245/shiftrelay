@@ -70,6 +70,9 @@
   .how-it-works p { max-width:900px; margin:6px 0 0; }
   .brief-summary { grid-column: 1 / -1; display:flex; gap:6px; flex-wrap:wrap; align-items:center; background:#eaf5f1; border:1px solid #b7e3d5; border-radius:9px; padding:8px 12px; color:#124e42; font-size:13px; }
   .col { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-height: 220px; }
+  /* A group with nothing in it states its zero and stops: it must not leave a full-height
+     empty card on the first screen, which reads as a broken panel rather than an answer. */
+  .col.is-empty { min-height: 0; align-self: start; }
   .col h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .09em; margin: 0 0 10px; color: var(--muted); display: flex; justify-content: space-between; }
   .col h2 .n { color: var(--ink); font-size: 12.5px; }
   .col[data-kind=needs_action] { border-top: 3px solid var(--needs); }
@@ -201,7 +204,7 @@
     <span class="pill mcp">Open Agentic Web, read-only peer tool</span>
   </div>
   <section class="snapshot" aria-label="Public Jira snapshot">
-    <p class="snapshot-subject">From 43 open issues in two public Atlassian projects, read with three queries.</p>
+    <p class="snapshot-subject">From 43 open issues in two public Atlassian projects, read with four queries.</p>
     <div class="snapshot-counts">
       <div class="snapshot-stat"><strong>36</strong><span>stale, at least 48 hours</span></div>
       <div class="snapshot-stat"><strong>10</strong><span>unassigned</span></div>
@@ -276,7 +279,7 @@ const peerLink=document.querySelector(".peer-link");if(peerLink)peerLink.href="h
   <p>Ask what needs action, what is waiting, what is at risk, or what changed this shift.</p>
   <p class="assistant-note">The page's own rules answer by default. Switch the site's model on for open questions, and if it cannot answer, the same rules that built the brief write the answer and the label above the chat says which one did.</p>
   <label class="model-switch" for="site-model"><input type="checkbox" id="site-model"> Use the site's model for open questions, with the rules as the fallback</label>
-  <p class="model-switch-note" id="site-model-note">The site provides this model. Add your own key only if you prefer your provider. On: the site's model writes the answer, and if it cannot, the page's own rules answer and the label says so. Off: the page's own rules answer every question and nothing is sent to a model.</p>
+  <p class="model-switch-note" id="site-model-note">The site provides this model. On: the site's model writes the answer, and if it cannot, the page's own rules answer and the label says so. Off: the page's own rules answer every question and nothing is sent to a model.</p>
   <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
 </section>
 

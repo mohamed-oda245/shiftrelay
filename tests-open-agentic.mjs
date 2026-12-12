@@ -80,7 +80,7 @@ test('caller tool schema describes a real board action and direct read returns d
   const registry=new ActionRegistry();
   await registerActions({register:registry.register.bind(registry,scope)});
   const before=buildBrief(createStore().getBoard('clinic-ops'));
-  assert.equal(before.buckets.needs_action.some(x=>x.key==='CLIN-102'),true);
+  assert.equal(before.groups.needs_action.some(x=>x.key==='CLIN-102'),true);
   assert.equal(registry.catalog(scope)[0].name,'get_shift_brief');
 });
 

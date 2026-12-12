@@ -209,7 +209,7 @@ export function parseLocalReply(text, tools) {
  *
  * The page's brief is rule-based, so a visitor with no key still gets the four sections.
  * This planner is deterministic: it calls the agent's own brief tool once, then writes the
- * buckets, each item's rule and reason, and the link to the real issue. It is not a
+ * groups, each item's rule and reason, and the link to the real issue. It is not a
  * language model, and every answer says so.
  */
 export function ruleBasedAnswer(messages = [], tools = []) {
@@ -274,7 +274,7 @@ function findBrief(value, depth = 0) {
     try { return findBrief(JSON.parse(text), depth + 1); } catch { return null; }
   }
   if (typeof value !== "object") return null;
-  if (value.buckets && typeof value.buckets === "object") return value;
+  if (value.groups && typeof value.groups === "object") return value;
   // The action's single-bucket shape: {board, bucket, count, returned, more, items}.
   if (typeof value.bucket === "string" && Array.isArray(value.items)) return value;
   for (const key of ["result", "brief", "data", "response", "output", "content"]) {
@@ -286,14 +286,14 @@ function findBrief(value, depth = 0) {
 
 const BUCKET_LABELS = { needs_action: "Needs action now", waiting_on: "Waiting on others", at_risk: "At risk", changed: "Changed this shift" };
 
-/** Write the buckets from the brief a tool returned, opening the one the question names. */
+/** Write the groups from the brief a tool returned, opening the one the question names. */
 export function formatBriefAnswer(toolResults, request = "") {
   for (const result of toolResults) {
     const brief = findBrief(result && result.content);
     if (!brief) continue;
     const labels = BUCKET_LABELS;
     const focus = bucketFromQuestion(request);
-    if (typeof brief.bucket === "string" && !brief.buckets) {
+    if (typeof brief.bucket === "string" && !brief.groups) {
       // One bucket, already capped by the action: write it out in the same shape as the
       // four-bucket brief so the answer never depends on which shape came back.
       const label = labels[brief.bucket] || brief.bucket;
@@ -319,7 +319,7 @@ export function formatBriefAnswer(toolResults, request = "") {
     if (focus) lines.push("", `*Your question asked about ${labels[focus].toLowerCase()}, so that section is open first. The other three are collapsed below.*`);
     const order = focus ? [focus, ...Object.keys(labels).filter((k) => k !== focus)] : Object.keys(labels);
     for (const kind of order) {
-      const items = (brief.buckets && brief.buckets[kind]) || [];
+      const items = (brief.groups && brief.groups[kind]) || [];
       if (focus && kind !== focus) {
         lines.push("", `**${labels[kind]} (${items.length})** — collapsed.`);
         continue;

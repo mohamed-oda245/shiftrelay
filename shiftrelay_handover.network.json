@@ -2,10 +2,10 @@
   "metadata": {
     "description": "Rule-based handover brief from a real anonymous snapshot of public Jira projects (JRASERVER and CONF) plus two clearly labelled fictional demo boards. Two agents: shiftrelay_assistant routes the visitor's question to shiftrelay_brief, which reads the brief with the site's read-only website_get_shift_brief action.",
     "sample_queries": [
-      "What needs action now on the clinic-ops board?",
-      "Which items are waiting on someone else on release-4-2?",
-      "What changed this shift on the clinic-ops board?",
-      "Which items changed this shift on clinic-ops?"
+      "What needs action now on the Jira snapshot board?",
+      "Which items are waiting on someone else on the Jira snapshot board?",
+      "What is at risk on the Jira snapshot board?",
+      "What changed this shift on the Jira snapshot board?"
     ],
     "boundaries": "Nothing crosses between the agents as sly_data in either direction: each agent's allow.to_downstream.sly_data and allow.to_upstream.sly_data are empty, so the only thing that passes downstream is the plain-language request, and upstream the brief itself. The brief agent reads the site with website_get_shift_brief, the read-only action the runtime adds to every agent from agent-manifest.json actions.agentTools."
   },

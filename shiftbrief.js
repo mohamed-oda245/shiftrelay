@@ -112,12 +112,12 @@ function matchRule(issue, thresholds) {
 
 function buildBrief(board, { now = Date.now(), thresholds = {} } = {}) {
   const t = { ...DEFAULTS, ...thresholds, shiftHours: thresholds.shiftHours ?? board.shiftHours ?? DEFAULTS.shiftHours };
-  const buckets = { needs_action: [], waiting_on: [], at_risk: [], changed: [] };
+  const groups = { needs_action: [], waiting_on: [], at_risk: [], changed: [] };
   for (const issue of board.issues) {
     const code = matchRule(issue, t);
     if (!code) continue;
     const rule = RULES[code];
-    buckets[rule.bucket].push({
+    groups[rule.bucket].push({
       key: issue.key,
       summary: issue.summary,
       status: issue.status,
@@ -130,16 +130,16 @@ function buildBrief(board, { now = Date.now(), thresholds = {} } = {}) {
       url: issue.url || issueHref(board, issue.key)
     });
   }
-  for (const k of Object.keys(buckets)) {
-    buckets[k].sort((a, b) => rank(b) - rank(a) || a.updatedHoursAgo - b.updatedHoursAgo);
+  for (const k of Object.keys(groups)) {
+    groups[k].sort((a, b) => rank(b) - rank(a) || a.updatedHoursAgo - b.updatedHoursAgo);
   }
   return {
     board: { id: board.id, name: board.name, source: board.source },
     generated_at: new Date(now).toISOString(),
     shift_hours: t.shiftHours,
     thresholds: { stale_hours: t.staleHours, stall_hours: t.stallHours, due_soon_days: t.dueSoonDays },
-    counts: Object.fromEntries(Object.entries(buckets).map(([k, v]) => [k, v.length])),
-    buckets
+    counts: Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, v.length])),
+    groups
   };
 }
 
