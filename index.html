@@ -151,8 +151,8 @@
   @media(max-width:1100px) { .wrap{padding:22px 24px;grid-template-columns:minmax(0,1fr)} .console{margin-left:24px;margin-right:24px} .assistant{padding:0 24px} header{padding-left:24px;padding-right:24px} header:after{left:24px;right:24px} }
   @media(max-width:620px) { header{padding:20px 16px} h1{font-size:28px} .wrap{padding:16px} .console{margin:0 16px 18px} footer{padding:6px 16px 22px} .assistant{padding:0 16px} #assistant-heading{font-size:22px} .cols{gap:10px} .cols { grid-template-columns:minmax(0,1fr); } select{min-width:0;width:auto;max-width:100%} .brief-summary{font-size:12px} #agent-app.ns-composed-app [data-ns-slot="chat"] { height:560px; } #agent-app.ns-composed-app [data-ns-slot="chat"]>.ns-chat { min-height:0; } #agent-app .ns-header{gap:4px;padding:7px 8px;align-items:center} #agent-app .ns-title{font-size:14px;max-width:90px;line-height:1.2} #agent-app .ns-breadcrumb{font-size:10px;max-width:70px;overflow:hidden;text-overflow:ellipsis} #agent-app .ns-devtoggle{font-size:10px;padding:4px 6px} #agent-app .ns-llmbadge{font-size:9px;padding:3px 5px;max-width:112px;white-space:normal;text-align:center} #agent-app .ns-chat{min-width:0} #agent-app .ns-inputbar{flex-wrap:wrap} #agent-app .ns-input{min-width:0;flex:1 1 150px} #agent-app .ns-send,#agent-app #ns-newchat{font-size:12px;padding:6px 8px} #agent-app .ns-msg{max-width:94%;font-size:14px} }
   @media(prefers-reduced-motion:reduce) { *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important} }
-  .cols { align-items:stretch; grid-auto-rows:1fr; }
-  .col { height:100%; }
+  .cols { align-items:stretch; }
+  .col { height:auto; }
   .developer-trust { margin:0 42px 24px; padding:10px 14px; border:1px solid #d7dbd2; background:#f9f7ef; }
   .developer-trust>summary { cursor:pointer; font:600 12px system-ui,sans-serif; color:#315448; }
   .developer-trust>p { margin:8px 0; font:12px system-ui,sans-serif; color:var(--muted); }
