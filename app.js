@@ -56,6 +56,8 @@ const DELTA_LABELS = { new: 'new', moved: 'moved', closed: 'closed', reassigned:
 
 let sb = null;
 let boardId = null;
+let lastBrief = null;
+const expanded = new Set();
 let messageCount = 0;
 
 function renderConsole(entry) {
@@ -102,6 +104,7 @@ function card(item) {
 }
 
 function renderBrief(brief) {
+  lastBrief = brief;
   const cols = $('#cols');
   cols.textContent = '';
   const total = Object.values(brief.counts || {}).reduce((sum, value) => sum + value, 0);
@@ -116,7 +119,13 @@ function renderBrief(brief) {
     col.append(el('h2', {}, el('span', { text: label }), el('span', { class: 'n', text: String(items.length) })));
     if (!items.length) col.append(el('div', { class: 'empty', text: 'Nothing here this shift.' }));
     // Show the first few and say how many more: the heading count still states the total.
-    for (const item of items) col.append(card(item));
+    const shown = expanded.has(kind) ? items : items.slice(0, 6);
+    for (const item of shown) col.append(card(item));
+    if (items.length > shown.length) {
+      const more = el('button', { class: 'show-all', type: 'button' }, document.createTextNode(`Show all ${items.length}`));
+      more.addEventListener('click', () => { expanded.add(kind); renderBrief(lastBrief); });
+      col.append(more);
+    }
     cols.append(col);
   }
   const select = $('#note-issue');
