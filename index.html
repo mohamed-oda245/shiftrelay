@@ -196,7 +196,7 @@
       <span class="peer-note">Another website can ask this same agent for the brief. It shows you the request for approval first; approving allows one read-only request, and declining sends nothing.</span>
     </div>
   </div>
-  <p class="signpost">Two things to try: the handover brief below, and the peer demo beside it where another website's agent answers here.</p>
+  <p class="signpost">Two things to try: the handover brief below, and the peer demo where another website's agent answers on this page.</p>
   <div class="pills">
     <span class="pill mcp">Open Agentic Web, read-only peer tool</span>
   </div>
@@ -237,13 +237,13 @@
   <aside class="peer-col">
     <section class="peer-run" aria-label="Run a peer's network in this browser">
         <h2 class="snapshot-separation">Run a peer's network here <span>Their network file, their agent, this tab</span></h2>
-        <p class="snapshot-note"><b>Load another website's agent and let it answer on this page.</b> You approve what it reads before anything happens.</p>
-    <p class="snapshot-note">This page reads one published peer's named network from that peer's own origin, checks it here, and runs its front agent in this browser. Their policy lets other sites run their agent but not call their server, so the answer is built here and their last step is skipped. That is by design. The handover brief above never depends on it, so a peer outage cannot break this page.</p>
-        <p class="snapshot-note" id="peer-terms"></p>
+        <p class="snapshot-note">Load another website's agent here and let it answer on this page. You approve what it reads before anything happens.</p>
         <p><button id="peer-load" class="primary">Load the peer's network</button></p>
         <p id="peer-status" role="status">Nothing loaded yet.</p>
         <details class="peer-log" style="margin-top:8px">
           <summary>What was read</summary>
+          <p class="snapshot-note">This page reads one published peer's named network from that peer's own origin, checks it here, and runs its front agent in this browser. Their policy lets other sites run their agent but not call their server, so the answer is built here and their last step is skipped. That is by design. The handover brief never depends on it, so a peer outage cannot break this page.</p>
+          <p class="snapshot-note" id="peer-terms"></p>
           <pre id="peer-trace" hidden style="white-space:pre-wrap;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#162522;background:#f5f7f5;border:1px solid #d8ddd6;padding:10px;border-radius:4px;margin:8px 0 0"></pre>
         </details>
       </section>
@@ -274,9 +274,9 @@ const peerLink=document.querySelector(".peer-link");if(peerLink)peerLink.href="h
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask ShiftRelay about the selected board</h2>
   <p>Ask what needs action, what is waiting, what is at risk, or what changed this shift.</p>
-  <p class="assistant-note">If the model is unavailable, the same rules that built the brief write the answer, and the label above the chat says which one answered.</p>
-  <label class="model-switch" for="site-model"><input type="checkbox" id="site-model" checked> Use the site's model for free-form answers</label>
-  <p class="model-switch-note" id="site-model-note">On: the site's model writes the answer, and if it cannot, the page's own rules answer and the badge says so. Off: the page's own rules answer every question and nothing is sent to a model.</p>
+  <p class="assistant-note">The site's model answers by default; if it is unavailable, the same rules that built the brief write the answer, and the label above the chat says which one did.</p>
+  <label class="model-switch" for="site-model"><input type="checkbox" id="site-model" checked> Use the site's model for open questions, with the rules as the fallback</label>
+  <p class="model-switch-note" id="site-model-note">The site provides this model. Add your own key only if you prefer your provider. On: the site's model writes the answer, and if it cannot, the page's own rules answer and the label says so. Off: the page's own rules answer every question and nothing is sent to a model.</p>
   <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
 </section>
 
