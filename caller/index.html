@@ -97,6 +97,7 @@ $('#allow').onclick=async()=>{modal.close();const btn=$('#allow'),q=$('#question
 $('#refusal-fetch').onclick=async()=>{result.hidden=true;const bad=new URL('missing-network.json',location.href).href;status.textContent='Fetching '+bad+'…';try{const r=await fetch(bad,{cache:'no-store'});if(r.ok)throw new Error('the network file at '+bad+' answered '+r.status+' instead of failing');throw new Error('the network file at '+bad+' answered '+r.status);}catch(e){status.textContent='Refused: '+e.message+'. Nothing was sent.'}};
 $('#refusal-network').onclick=async()=>{result.hidden=true;const url=new URL('broken-network.json',location.href).href;status.textContent='Loading the malformed network from '+url+'…';try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('the network file at '+url+' answered '+r.status);const bad=await r.json();const problems=validateNetwork(bad,'shiftrelay_assistant');if(!problems.length)throw new Error('the malformed network at '+url+' was accepted, which it should not be');status.textContent='Refused: the network at '+url+' failed validation — '+problems.join('; ')+'. Nothing was sent.'}catch(e){status.textContent='Refused: '+e.message+'. Nothing was sent.'}};
 })();
-const callerLink=document.querySelector('.caller-entry-link');if(callerLink)callerLink.href=location.hostname==='shiftrelay-seven.vercel.app'?'https://mohamed-oda245.github.io/shiftrelay/':'https://shiftrelay-seven.vercel.app/';
+// Pages is the canonical origin, so this link always goes back there.
+const callerLink=document.querySelector('.caller-entry-link');if(callerLink)callerLink.href='https://mohamed-oda245.github.io/shiftrelay/';
 </script>
 </body></html>
