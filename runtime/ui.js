@@ -1193,7 +1193,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         localProgressEl.hidden = true;
       } else if (snapshot.state === "needs-key" || snapshot.state === "needs-download") {
         // No model in this browser: the brief needs none, and an answer in words needs a key.
-        localStateEl.textContent = `${snapshot.detail} The board brief on this page needs no model at all. For an answer in words, add your own provider key below, or open this page in Chrome, whose built-in model this page uses when it is ready.`;
+        localStateEl.textContent = `No model is running on this browser. The rule-based brief on this page needs no model at all. For an answer in words, add your own provider key below. Chrome's own model is used automatically when a Chrome build has it ready; this one does not, and the page never claims otherwise.`;
         localStartEl.hidden = true;
         localProgressEl.hidden = true;
       } else {
