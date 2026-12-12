@@ -969,7 +969,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     const ev = e.detail;
     if (ev.phase === "start") {
       switch (ev.kind) {
-        case "run": for (const k of nodeStatus.keys()) nodeStatus.set(k, "idle"); setActive(localHost, "Planning your trip…"); break;
+        case "run": for (const k of nodeStatus.keys()) nodeStatus.set(k, "idle"); setActive(localHost, "Reading the question…"); break;
         case "remote_fetch":
           ensureRemoteNode(ev.peerOrigin, { network: ev.network, url: ev.url });
           setActive(ev.peerOrigin, `Loading ${labelOf(ev.peerOrigin)}…`);
@@ -1000,7 +1000,15 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     } else if (ev.phase === "end" && ev.kind === "run") {
       for (const k of nodeStatus.keys()) if (nodeStatus.get(k) === "active") nodeStatus.set(k, "done");
       statusEl.classList.remove("busy");
-      statusText.textContent = "Done — see your answer on the left.";
+      // The status line and the badge must agree about who answered: a "Done" that says
+      // nothing while the badge says the rules wrote it reads as two different stories.
+      statusText.textContent = lastModelRun === "real"
+        ? "Done — the site's model wrote the answer."
+        : lastModelRun === "fellback"
+          ? "Done — the site's model did not answer, so the page's rules wrote it."
+          : lastModelRun === "rules"
+            ? "Done — the page's rules wrote the answer."
+            : "Done — see the answer in the chat.";
       renderANodes();
     }
   });
@@ -2016,4 +2024,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
+                                                                                            }
