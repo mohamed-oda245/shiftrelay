@@ -609,6 +609,15 @@ class NetworkBuilder {
       this.warnings.push(`${name}: callers' arguments reach it as raw JSON. Name the text parameter "request" to pass plain text.`);
     }
     const tools = Array.isArray(agent.tools) ? agent.tools : [];
+    // The reverse direction, which is the one that cost us a live call: an agent whose
+    // instructions call a site action but whose tools do not name it. A peer caller reads
+    // only this published network, so an undeclared action is invisible to it.
+    const called = [...new Set((String(instructions).match(/website_[a-z0-9_]+/gi) || []).map((name) => name.toLowerCase()))];
+    for (const name of called) {
+      if (!tools.some((tool) => typeof tool === "string" && tool.toLowerCase() === name)) {
+        this.errors.push(`${name}: instructions call ${name} but the agent's tools do not declare it. A peer that reads only this network cannot see agent-manifest.json, so declare the site action the agent uses.`);
+      }
+    }
     for (const tool of tools) {
       if (typeof tool === "string" && tool.startsWith("website_")) {
         // The runtime adds website_* tools to every agent from agent-manifest.json
