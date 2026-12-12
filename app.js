@@ -164,7 +164,10 @@ async function init() {
   boardId = boards[0].id;
   $('#board-desc').textContent = boards[0].description;
   $('#sample-pill').textContent = `Fictional seeded sample data · ${boards.length} boards`;
-  await generate({ quiet: true });
+  // The brief is what the Generate brief button is for, so the page starts with the board
+  // chosen and nothing rendered. Pressing the button is the one way the brief appears.
+  $('#cols').textContent = '';
+  $('#cols').append(el('div', { class: 'empty', text: 'Press Generate brief to build the handover brief for this board.' }));
 }
 
 $('#board').addEventListener('change', (e) => {
