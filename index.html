@@ -20,13 +20,16 @@
   .wordmark { font:600 13px/1 system-ui,sans-serif; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; }
   .head-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
   .peer-link { display:inline-block; padding:8px 12px; background:#183f35; color:white; text-decoration:none; font:600 12px system-ui,sans-serif; border-radius:4px; }
-  .snapshot { margin-top:18px; max-width:1100px; }
+  .snapshot { margin-top:18px; max-width:1100px; padding:12px 14px; border:1px solid #d8ddd6; background:#fbfaf5; }
+  .snapshot-separation { margin:10px 0 0; font:12px system-ui,sans-serif; color:var(--muted); }
+  .wrap { margin-top:18px; border-top:1px solid #d7dbd2; }
+  .console-count-empty { display:none; }
   .snapshot-counts { display:flex; flex-wrap:wrap; gap:24px; margin-bottom:8px; }
   .snapshot-stat { display:flex; align-items:baseline; gap:8px; }
   .snapshot-stat strong { font:600 32px/1 Georgia,serif; color:#183b32; }
   .snapshot-stat span { font:12px system-ui,sans-serif; color:var(--muted); }
-  .snapshot-line { margin:7px 0 0; font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; color:#43534a; white-space:nowrap; overflow-x:auto; }
-  .snapshot-line code { white-space:normal; }
+  .snapshot-line { margin:7px 0 0; font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; color:#43534a; overflow-wrap:anywhere; word-break:normal; }
+  .snapshot-line code { white-space:normal; overflow-wrap:anywhere; }
   .snapshot-note { margin:5px 0 0; font:11px system-ui,sans-serif; color:var(--muted); }
   [data-ns-slot="settings"] .ns-settings { max-width:300px; margin:0; }
   #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] { position:fixed; top:58px; right:185px; z-index:100; width:min(300px,calc(100vw - 32px)); padding:0; }
@@ -188,6 +191,7 @@
     <p class="snapshot-note">27 in JRASERVER · 9 in CONF</p>
     <p class="snapshot-note">A point-in-time view of real public tracker records, not a measured impact claim. Anonymous one-time snapshot, taken 12 Dec 2026. Nothing live is connected.</p>
   </section>
+  <p class="snapshot-separation">The real Jira snapshot above is separate from the fictional demo boards below.</p>
 </header>
 
 <div class="wrap">
@@ -226,9 +230,9 @@
 <details class="developer-trust console">
   <summary>Developer / trust</summary>
   <p>Demo boards are fictional. The 36-issue figure is a real anonymous Jira read.</p>
-  <div class="console-head" id="console-toggle">
+  <div class="console-head" id="console-toggle" hidden>
     <h3>Browser-side MCP trace</h3>
-    <span class="one-liner" id="console-count">0 messages</span>
+    <span class="one-liner" id="console-count"></span>
   </div>
   <div class="console-body" id="console-body" hidden></div>
 </details>
