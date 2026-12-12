@@ -1379,7 +1379,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   const lacksModel = (requireActiveKey, router, key, model) => {
     // A send uses the applied setup.
     if (requireActiveKey) {
-      if (engine.mockLLM || engine.localLLM) return false;
+      // The in-browser route and the site's own server route supply the model: no name needed.
+      if (engine.mockLLM || engine.localLLM || engine.publisherFundedLLM) return false;
       if (engine.modelOverride) return isPlaceholderModel(engine.modelOverride);
       return !everyAgentHasModel;
     }
@@ -1946,4 +1947,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
+  }
