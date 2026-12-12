@@ -2,12 +2,16 @@
 // Changed by agentic-web. See README.md in this folder for what changed.
 
 import { assertModelForRouter, normalizeModelName } from "./model.js";
+import { isBrowserLocalRouter, localRouter } from "./local-router.js";
 import { ProviderError } from "./provider-error.js";
 import { ProviderHttpError } from "./provider-http-error.js";
 
 function hostOf(url) {
   try { return new URL(url).host; } catch { return url || "?"; }
 }
+
+// What the trace calls the in-browser route's endpoint.
+const BROWSER_LOCAL_ENDPOINT = "browser://local (model runs in this browser)";
 
 export function isMockResponse(configuredMock, routeKind, model) {
   return !!configuredMock || routeKind === "mock" || /neuro-san-mock/.test(model || "");
@@ -107,6 +111,37 @@ export class LlmClient {
     // placeholder "demo" to a live provider (which returns a confusing 401). This
     // happens e.g. when a shared/reloaded URL keeps the proxy router but no saved
     // BYOK profile/key is available in this browser.
+    // The in-browser route needs no key and no model name: it runs the model the
+    // visitor's own browser provides or downloads, and reports which one answered.
+    if (isBrowserLocalRouter(this.baseUrl)) {
+      const localSpan = this.trace?.start("model_call", {
+        parent: parentSpan,
+        origin,
+        model,
+        mock: false,
+        routerHost: "this browser",
+        endpoint: BROWSER_LOCAL_ENDPOINT,
+        keySource: "none: runs in this browser",
+        toolNames: (tools || []).map((t) => t.function.name),
+      });
+      try {
+        const local = await localRouter.chat({ messages, tools, onContentDelta, signal });
+        this.trace?.end(localSpan, {
+          finishReason: local.finishReason,
+          contentChars: local.content.length,
+          toolCalls: local.toolCalls.map((t) => t.function.name),
+          usage: local.usage,
+          mock: false,
+          verifiedReal: true,
+          respModel: local.model,
+          routeKind: "browser-local",
+        });
+        return local;
+      } catch (err) {
+        this.trace?.fail(localSpan, err);
+        throw err;
+      }
+    }
     if (!this.mock && !this.publisherFunded && (!this.apiKey || this.apiKey === "demo")) {
       throw new Error(`An AI provider key is required for ${hostOf(this.baseUrl) || "the configured provider"}. Open ⚙ AI model settings, paste your key, then select Save and start. Your key stays in this browser and is sent only to the configured provider.`);
     }
