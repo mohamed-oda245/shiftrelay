@@ -140,18 +140,27 @@ function renderBrief(brief) {
 function renderDelta(delta) {
   const list = $('#delta-list');
   list.textContent = '';
-  const total = Object.values(delta.counts).reduce((a, b) => a + b, 0);
-  $('#delta-sub').textContent = total
-    ? `Changes in the seeded demo since its ${delta.since_hours_ago}h handover: ${Object.entries(delta.counts).filter(([, n]) => n).map(([k, n]) => `${n} ${DELTA_LABELS[k]}`).join(', ')}.`
-    : `No recorded changes in the seeded demo since its ${delta.since_hours_ago}h handover.`;
+  // One row per issue: an issue created inside the window can also have moved inside it,
+  // and listing it twice reads as a counting bug. The sentence counts the rows below it.
+  const rows = new Map();
   for (const kind of ['new', 'moved', 'closed', 'reassigned', 'commented']) {
     for (const item of delta[kind] || []) {
-      list.append(el('div', { class: 'delta-row' },
-        el('span', { class: 'delta-kind', text: DELTA_LABELS[kind] }),
-        el('b', { text: item.key }),
-        el('span', { text: kind === 'commented' ? `${item.author}: ${item.body}` : item.summary })
-      ));
+      const row = rows.get(item.key) || { key: item.key, summary: item.summary, labels: [], comment: '' };
+      if (!row.labels.includes(DELTA_LABELS[kind])) row.labels.push(DELTA_LABELS[kind]);
+      if (kind === 'commented') row.comment = `${item.author}: ${item.body}`;
+      rows.set(item.key, row);
     }
+  }
+  const count = rows.size;
+  $('#delta-sub').textContent = count
+    ? `Changes in the last ${delta.since_hours_ago}h: ${count} ${count === 1 ? 'issue' : 'issues'} changed.`
+    : `No recorded changes in the last ${delta.since_hours_ago}h.`;
+  for (const row of rows.values()) {
+    list.append(el('div', { class: 'delta-row' },
+      el('span', { class: 'delta-kind', text: row.labels.join(' · ') }),
+      el('b', { text: row.key }),
+      el('span', { text: row.comment ? `${row.summary} — ${row.comment}` : row.summary })
+    ));
   }
 }
 
@@ -202,10 +211,10 @@ async function init() {
   updateHeading();
   $('#board-desc').textContent = boards[0].description;
     updateCaption();
-  // The brief is what the Generate brief button is for, so the page starts with the board
-  // chosen and nothing rendered. Pressing the button is the one way the brief appears.
-  $('#cols').textContent = '';
-  $('#cols').append(el('div', { class: 'empty', text: 'Press Generate brief to build the handover brief for this board.' }));
+  // Build the brief on load. It is deterministic, reads the page's own data and costs
+  // nothing, so a visitor sees the four buckets without pressing anything. The button
+  // stays, so the brief can be rebuilt after a change.
+  await generate({ quiet: true });
 }
 
 function updateHeading() {
