@@ -28,7 +28,9 @@ export function registerActions(actions) {
       required: ['board'],
       properties: {
         board: { type: 'string', enum: boards.map((board) => board.id), description: 'Board ID: jira-snapshot, clinic-ops or release-4-2.' },
-        shift_hours: { type: 'number', minimum: 1, maximum: 72, description: 'Optional shift duration in hours.' }
+        shift_hours: { type: 'number', minimum: 1, maximum: 72, description: 'Optional shift duration in hours.' },
+        bucket: { type: 'string', enum: ['needs_action', 'waiting_on', 'at_risk', 'changed'], description: 'Optional: return this bucket only, as {board, bucket, count, returned, more, items}. Omit it for the whole four-bucket brief.' },
+        limit: { type: 'number', minimum: 1, maximum: 20, description: 'Optional: how many items a single-bucket read returns (default 12).' }
       }
     },
     execute: ({ board, shift_hours, bucket, limit }) => {
