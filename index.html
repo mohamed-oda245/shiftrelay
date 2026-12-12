@@ -51,6 +51,8 @@
   button:disabled { opacity: .55; cursor: default; }
   .board-desc { color: var(--muted); font-size: 13px; margin: -4px 0 12px; }
   #delta-sub:empty, #delta-list:empty { display: none; }
+  #delta-sub:not(:empty) { font-size:15px; color:var(--ink); font-weight:600; margin:10px 0 14px; }
+  .peer-note { flex:1 1 100%; max-width:420px; font:12.5px/1.45 system-ui,sans-serif; color:var(--muted); }
   .model-switch { display:flex; align-items:center; gap:9px; margin:14px 0 2px; padding:10px 12px; border:1px solid #b7e3d5; background:#f0f9f6; border-radius:8px; font:600 14px system-ui,sans-serif; color:#124e42; cursor:pointer; }
   .model-switch input { width:18px; height:18px; accent-color:#0a7d63; }
   .model-switch-note { margin:6px 0 14px; font:12.5px/1.5 system-ui,sans-serif; color:var(--muted); max-width:760px; }
@@ -181,6 +183,7 @@
     <span class="one-liner">A shift handover agent another website can call.</span>
     <div class="head-actions">
       <a class="peer-link" href="https://shiftrelay-seven.vercel.app/caller/">Try the peer call</a>
+      <span class="peer-note">Another website can ask this same agent for the brief. It shows you the request for approval first; approving allows one read-only request, and declining sends nothing.</span>
     </div>
   </div>
   <div class="pills">
@@ -242,10 +245,9 @@
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask ShiftRelay about the selected demo board</h2>
   <p>Ask what needs action, is waiting, at risk or changed this shift.</p>
-  <p class="assistant-note">The page's own rules answer every question by default: they build the four buckets and write the answer, with no model involved and nothing sent to a provider. Switch on the site's model above if you want free-form answers written by it. The badge above the chat says what answered: rules first, and the model only once it has written the prose. Add your own key in settings to use your provider instead.</p>
-  <p id="assistant-status" role="status">Loading the browser agent. The board and peer demo work without any model, and the assistant answers from the page's own rules.</p>
-  <label class="model-switch" for="site-model"><input type="checkbox" id="site-model"> Use the site's model for free-form answers</label>
-  <p class="model-switch-note" id="site-model-note">Off: the page's own rules answer every question and nothing is sent to a model. On: the site's model writes the answer, and if it is busy the rules answer instead and the badge says so.</p>
+  <p class="assistant-note">The badge above the chat says what answered: the site's model once it has written the answer, and the page's own rules whenever they answer instead.</p>
+  <label class="model-switch" for="site-model"><input type="checkbox" id="site-model" checked> Use the site's model for free-form answers</label>
+  <p class="model-switch-note" id="site-model-note">On: the site's model writes the answer, and if it cannot, the page's own rules answer and the badge says so. Off: the page's own rules answer every question and nothing is sent to a model.</p>
   <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
 </section>
 
