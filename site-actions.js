@@ -44,10 +44,12 @@ export function registerActions(actions) {
       const all = brief.buckets[bucket] || [];
       const cap = Math.min(Math.max(Number(limit) || 12, 1), 20);
       const items = all.slice(0, cap);
+      const total = Object.values(brief.counts || {}).reduce((sum, n) => sum + n, 0);
       return {
         board: brief.board,
         bucket,
         count: all.length,
+        total,
         returned: items.length,
         more: Math.max(0, all.length - items.length),
         items
