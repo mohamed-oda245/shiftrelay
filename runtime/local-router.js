@@ -311,7 +311,7 @@ export function formatBriefAnswer(toolResults, request = "") {
         lines.push(`-${link} ${item.summary} — \`${item.rule}\`: ${item.why}`);
       }
       if (brief.more > 0) lines.push(`- …and ${brief.more} more in this section.`);
-      lines.push("", "_Answered from this site's own rules and board data; no language model was used for this answer._");
+      lines.push("", "*Answered from this site's own rules and board data; no language model was used for this answer.*");
       return lines.join("\n");
     }
     const total = Object.values(brief.counts || {}).reduce((a, b) => a + b, 0);
@@ -332,7 +332,7 @@ export function formatBriefAnswer(toolResults, request = "") {
       }
       if (items.length > 12) lines.push(`- …and ${items.length - 12} more in this section.`);
     }
-    lines.push("", "_Answered from this site's own rules and board data; no language model was used for this answer._");
+    lines.push("", "*Answered from this site's own rules and board data; no language model was used for this answer.*");
     return lines.join("\n");
   }
   // A delegated agent answers in words: that answer is the brief, so pass it on as it is.
@@ -356,7 +356,7 @@ export function formatBriefAnswer(toolResults, request = "") {
   const fallback = declined
     ? "You declined the request to contact ShiftRelay. No peer request or board data was sent."
     : "I could not read that board just now. The brief on the page above is the source of truth: press Generate brief to see its four sections.";
-  return `${fallback}\n\n_Answered from this site's own rules and board data; no language model was used for this answer._`;
+  return `${fallback}\n\n*Answered from this site's own rules and board data; no language model was used for this answer.*`;
 }
 
 /**
