@@ -19,8 +19,9 @@
     }
   ],
   "llm_router": {
-    "base_url": "browser://local",
+    "base_url": "https://shiftrelay-seven.vercel.app/api/llm",
     "mock": false,
+    "publisher_funded": true,
     "byok_router": "https://api.otari.ai/api/v1",
     "browser_model": {
       "runs_in": "the visitor's own browser",
@@ -34,7 +35,8 @@
         "license_url": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-ONNX/blob/main/LICENSE"
       },
       "fallback": "When neither route is available, the page asks for the visitor's own provider key in AI model settings and runs nothing else."
-    }
+    },
+    "note": "The site pays for this route: the provider key stays on the server and never reaches the browser. The in-browser model and the visitor's own key stay available in AI model settings."
   },
   "allowed_peers": [],
   "peer_policy": {
