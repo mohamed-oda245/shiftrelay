@@ -431,7 +431,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       ${engine.mockLLM
         ? `<div class="ns-llmbadge mock" title="The default router is a deterministic mock — it ignores the model name. Add a real key + router in ⚙ settings.">⚠ MOCK LLM — no real model</div>`
         : engine.localLLM
-          ? `<div class="ns-llmbadge real" title="This site runs its model in your browser (browser://local). No API key is needed; the badge names the model once one has answered.">● in-browser model — no key needed</div>`
+          ? `<div class="ns-llmbadge pending" title="No model has answered yet. With no key this page answers from its own rule-based brief; Chrome's built-in model is used when the browser has one.">● no model yet · rule-based answers</div>`
         : needsByok
           ? `<div class="ns-llmbadge error" title="${escapeHtml(setupMessage)}">API key required</div>`
         : `<div class="ns-llmbadge pending" title="Configured router: ${escapeHtml(engine.top?.llm?.baseUrl || "")}. It will be verified by the first response.">LLM configured — awaiting verification</div>`}
@@ -552,7 +552,11 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (ev.kind === "model_call") {
         const badge = root.querySelector(".ns-llmbadge");
         if (badge) {
-          if (ev.status === "error") {
+          if (ev.routeKind === "browser-rules") {
+            badge.className = "ns-llmbadge pending";
+            badge.textContent = "● rule-based answer · no model";
+            badge.title = "This answer came from the site's own rules and its brief action. No language model ran.";
+          } else if (ev.status === "error") {
             if (engine.localLLM && localRouter.state !== "ready" && localRouter.state !== "builtin") {
               // Nothing failed here: the visitor has not started the in-browser model yet.
               badge.className = "ns-llmbadge pending";
@@ -1942,4 +1946,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      }
+}
