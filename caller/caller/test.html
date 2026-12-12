@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShiftRelay caller | consent-gated demo</title>
+<meta name="description" content="A separate-origin caller makes a read-only request to ShiftRelay's fictional seeded handover board, after visitor consent.">
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#172620;background:#f1f4f2}*{box-sizing:border-box}body{margin:0;padding:32px 16px}main{max-width:780px;margin:auto;background:#faf9f4;border-top:4px solid #174f3f;padding:28px;box-shadow:0 12px 36px #17262014}h1{font:700 30px/1.2 Georgia,serif;color:#153c31;margin:10px 0}.tag{font-size:11px;letter-spacing:.08em;color:#17563f;text-transform:uppercase}.lead{font-size:18px;color:#35463e}.notice{background:#f0e8da;border-left:3px solid #a45e3e;padding:12px 14px;margin:18px 0;color:#503a2b}label{display:block;font-weight:650;margin-top:18px}select,input,button{font:inherit;border:1px solid #c8d1c8;border-radius:6px;padding:10px;background:white;color:inherit}select,input{display:block;width:100%;margin-top:6px}button{cursor:pointer}.primary{background:#174f3f;color:#fff;border-color:#174f3f;font-weight:650;margin-top:14px}button:disabled{opacity:.6;cursor:wait}#status{min-height:28px;margin-top:18px;color:#53645b}#result{margin-top:14px;background:#eef5f1;border:1px solid #cadbd1;border-radius:6px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto}footer{border-top:1px solid #d8ddd4;padding-top:12px;margin-top:24px;font-size:12px;color:#60717b}dialog{width:min(560px,calc(100% - 32px));border:1px solid #bcc9bf;border-radius:10px;padding:22px;box-shadow:0 18px 60px #142b3a33}dialog::backdrop{background:#142b3a88}dialog pre{white-space:pre-wrap;background:#f5f7f5;padding:12px;border-radius:6px}
+</style>
+</head>
+<body><main>
+<span class="tag">Separate origin · consent-gated · read-only</span>
+<h1>Ask ShiftRelay for a handover</h1>
+<p class="lead">This separate website requests one rule-based brief from the ShiftRelay entry.</p>
+<div class="notice"><strong>Fictional demo data.</strong> No live Jira, customer or team data is connected. Nothing is sent until you approve the request shown below.</div>
+<label for="board">Demo board</label><select id="board"><option value="clinic-ops">Clinic operations (clinic-ops)</option><option value="release-4-2">Release 4.2 (release-4-2)</option></select>
+<label for="question">Question</label><input id="question" value="What needs action now?" maxlength="140">
+<button id="review" class="primary">Review request</button>
+<p id="status" role="status">No request has been sent.</p><pre id="result" hidden></pre>
+<footer>ShiftRelay adapts the MIT-licensed Shiftbrief project. This caller only requests the read-only seeded brief.</footer>
+</main>
+<dialog id="consent"><h2>Allow this one peer request?</h2><p>Send this read-only request to ShiftRelay on mohamed-oda245.github.io?</p><pre id="preview"></pre><button id="allow" class="primary">Allow once</button> <button id="decline">Decline</button></dialog>
+<script>
+(()=>{
+'use strict';
+const ENTRY='https://mohamed-oda245.github.io/shiftrelay';
+const BRIDGE=ENTRY+'/bridge/action-bridge.html';
+const PROTOCOL='nsdeploy-actions-v1';
+const $=s=>document.querySelector(s), modal=$('#consent'), status=$('#status'), result=$('#result');
+let sequence=0;
+function rpc(port,type,fields={},timeout=15000){const id=++sequence;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{if(port._pending)port._pending.delete(id);reject(new Error('ShiftRelay bridge timed out.'))},timeout);port._pending??=new Map();port._pending.set(id,{resolve,reject,timer});port.postMessage({id,type,...fields})})}
+function connectFrame(frame,origin){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{removeEventListener('message',ready);reject(new Error('ShiftRelay bridge did not become ready.'))},12000);function ready(e){if(e.source!==frame.contentWindow||e.origin!==origin||e.data?.protocol!==PROTOCOL||e.data?.type!=='ready')return;clearTimeout(timer);removeEventListener('message',ready);const ch=new MessageChannel(),port=ch.port1;port._pending=new Map();port.onmessage=({data})=>{const p=port._pending.get(data?.id);if(!p)return;port._pending.delete(data.id);clearTimeout(p.timer);data.ok?p.resolve(data.value):p.reject(new Error(data.error||'Peer request failed.'))};frame.contentWindow.postMessage({protocol:PROTOCOL,type:'connect'},origin,[ch.port2]);resolve(port)}addEventListener('message',ready)})}
+async function sendApproved(board){const frame=document.createElement('iframe');frame.hidden=true;frame.title='ShiftRelay read-only action bridge';frame.sandbox='allow-scripts allow-same-origin';const origin=new URL(BRIDGE).origin;let port;try{frame.src=BRIDGE;document.body.append(frame);port=await connectFrame(frame,origin);const catalog=await rpc(port,'catalog');const action=Array.isArray(catalog)&&catalog.find(x=>x.name==='get_shift_brief'&&x.effect==='read');if(!action)throw new Error('ShiftRelay did not offer the expected read-only action.');return await rpc(port,'execute',{name:'get_shift_brief',args:{board},requestId:crypto.randomUUID()},180000)}finally{port?.close();frame.remove()}}
+$('#review').onclick=()=>{const q=$('#question').value.trim();if(!q){status.textContent='Add a question first.';return}$('#preview').textContent='Board: '+$('#board').value+'\nQuestion: '+q+'\nAction: get_shift_brief (read-only)\nData: fictional seeded demo only';modal.showModal()};
+$('#decline').onclick=()=>{modal.close();status.textContent='Declined. No request was sent.';result.hidden=true};
+$('#allow').onclick=async()=>{modal.close();const btn=$('#allow'),board=$('#board').value;btn.disabled=true;status.textContent='Request approved. Contacting ShiftRelay…';result.hidden=true;try{const data=await sendApproved(board);result.textContent=JSON.stringify(data,null,2);result.hidden=false;status.textContent='ShiftRelay returned the rule-based brief. The records shown are fictional seeded demo data.'}catch(e){status.textContent='Peer call failed: '+e.message}finally{btn.disabled=false}};
+})();
+</script>
+</body></html>
