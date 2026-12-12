@@ -3,23 +3,37 @@ import { buildBrief, createStore } from './shiftbrief.js';
 const store = createStore();
 const boards = store.listBoards();
 const byId = new Map(boards.map((b) => [b.id, b]));
+
+// A caller may name a board loosely: "jira_snapshot", "snapshot", "the Jira board", or the
+// board's own title. Resolve those to the published board, and fall back to the first board
+// rather than failing a question outright.
+function resolveBoard(requested) {
+  const wanted = String(requested || "").trim().toLowerCase();
+  if (!wanted) return boards[0];
+  if (byId.has(wanted)) return byId.get(wanted);
+  const normal = wanted.replace(/[\s_]+/g, "-");
+  if (byId.has(normal)) return byId.get(normal);
+  const aliases = { snapshot: "jira-snapshot", jira: "jira-snapshot", "jira-board": "jira-snapshot", "the-jira-board": "jira-snapshot", "real-board": "jira-snapshot", atlassian: "jira-snapshot", clinic: "clinic-ops", "clinic-operations": "clinic-ops", release: "release-4-2", "release-42": "release-4-2" };
+  if (aliases[normal] && byId.has(aliases[normal])) return byId.get(aliases[normal]);
+  const partial = boards.find((b) => normal.includes(b.id) || b.id.includes(normal) || normal.includes(String(b.name).toLowerCase().split(" ")[0]));
+  return partial || boards[0];
+}
 export function registerActions(actions) {
   actions.register({
     name: 'get_shift_brief',
-    description: 'Read the current deterministic handover brief for a seeded demo board. Call when the visitor asks what needs action, is waiting, at risk or changed this shift. Use a board id from the enum. This does not read or write a live Jira.',
+    description: 'Read the current deterministic handover brief for one of the boards this page publishes: the real anonymous Jira snapshot or one of the two fictional demo boards. Call when the visitor asks what needs action, is waiting, at risk or changed this shift. Use a board id from the enum. This does not read or write a live Jira.',
     effect: 'read',
     inputSchema: {
       type: 'object', additionalProperties: false,
       required: ['board'],
       properties: {
-        board: { type: 'string', enum: boards.map((board) => board.id), description: 'Exact board ID, one of the seeded demo boards.' },
+        board: { type: 'string', enum: boards.map((board) => board.id), description: 'Board ID: jira-snapshot, clinic-ops or release-4-2.' },
         shift_hours: { type: 'number', minimum: 1, maximum: 72, description: 'Optional shift duration in hours.' }
       }
     },
     execute: ({ board, shift_hours }) => {
-      const selected = byId.get(board);
-      if (!selected) return { ok: false, reason: 'Unknown board.' };
-      return buildBrief(store.getBoard(board), { thresholds: shift_hours ? { shiftHours: shift_hours } : {} });
+      const selected = resolveBoard(board);
+      return buildBrief(store.getBoard(selected.id), { thresholds: shift_hours ? { shiftHours: shift_hours } : {} });
     }
   });
 }
