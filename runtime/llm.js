@@ -335,29 +335,6 @@ export class LlmClient {
           return ruled;
         }
         if (err && err.siteBusy) {
-          // A front agent's rules cannot read a brief: its only tool is the brief agent.
-          // Route that one hop by hand, once, so a busy route still ends in the brief
-          // instead of a "try again" sentence on the question the page invites.
-          const agentTool = (tools || []).map((t) => t && t.function).find((fn) => fn && fn.name && !/^website_/.test(fn.name));
-          const alreadyHopped = (messages || []).some((m) => m && m.role === "tool" && agentTool && m.name === agentTool.name);
-          const lastUser = [...(messages || [])].reverse().find((m) => m && m.role === "user");
-          if (agentTool && !alreadyHopped && lastUser) {
-            this.trace?.end(span, {
-              finishReason: "tool_calls",
-              toolCalls: [agentTool.name],
-              mock: false,
-              verifiedReal: false,
-              respModel: "rule-based plan (no model)",
-              routeKind: "browser-rules",
-            });
-            return {
-              content: "",
-              toolCalls: [{ id: "call_rules_hop", type: "function", function: { name: agentTool.name, arguments: JSON.stringify({ request: String(lastUser.content || "") }) } }],
-              finishReason: "tool_calls",
-              usage: null,
-              model: "rule-based plan (no model)",
-            };
-          }
           // The rules had nothing for this question, so the visitor gets the route's own
           // sentence as an answer - never a thrown error, never an empty bubble.
           const note = String(err.message || "").trim();
