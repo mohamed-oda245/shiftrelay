@@ -27,19 +27,20 @@ export function statusTextForEvent(event) {
     case "turn.started": return "Planning your request…";
     case "turn.steering.received": return "Update received; adjusting the plan…";
     case "turn.steering.applied": return "Applying your latest guidance…";
-    case "agent.started": return `${agent} is working…`;
-    case "agent.completed": return `${agent} finished; bringing the answer together…`;
-    case "agent.failed": return `${agent} could not complete; continuing with available results…`;
+    case "agent.started": return "Working on it…";
+    // A finished or failed step is developer detail: the trace panel records it, the
+    // visitor only needs to know the answer is still coming.
+    case "agent.completed": return "";
+    case "agent.failed": return "";
     case "tool.started": {
-      if (event.tool?.kind === "agent") return `Asking ${tool}…`;
-      if (event.tool?.kind === "remote network" || event.tool?.kind === "linked network") return `Contacting ${tool}…`;
-      if (event.tool?.kind === "MCP") return `Checking ${tool}…`;
-      return `Running ${tool}…`;
+      if (event.tool?.kind === "agent") return "Working on it…";
+      if (event.tool?.kind === "remote network" || event.tool?.kind === "linked network") return "Contacting the other site…";
+      return "Reading the board…";
     }
     case "tool.progress":
       return concise(event.message || event.progress?.message) || `${tool} is still working…`;
-    case "tool.completed": return `${tool} finished; reviewing the result…`;
-    case "tool.failed": return `${tool} could not complete; continuing with available results…`;
+    case "tool.completed": return "";
+    case "tool.failed": return "";
     default: return "";
   }
 }
