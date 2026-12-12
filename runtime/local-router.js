@@ -263,9 +263,10 @@ export function formatBriefAnswer(toolResults) {
   const prose = texts.filter((text) => !/^[[{]/.test(text)).pop();
   if (prose && prose.length > 40) return prose;
   const declined = toolResults.some((m) => /declined/i.test(String(m.content || "")));
-  return declined
+  const fallback = declined
     ? "You declined the request to contact ShiftRelay. No peer request or board data was sent."
     : "I could not read that board just now. The brief on the page above is the source of truth: press Generate brief to see its four sections.";
+  return `${fallback}\n\n_Answered from this site's own rules and board data; no language model was used for this answer._`;
 }
 
 /**
