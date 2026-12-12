@@ -4,6 +4,10 @@
 // use fallbackModel and isPlaceholderModel instead of this name.
 const MOCK_MODEL_NAME = "mock-1";
 
+// The model name a site with an in-browser default declares. It names a route, not a
+// model a provider can serve, so a provider router must be given a real model instead.
+const BROWSER_LOCAL_MODEL_NAME = "browser-local";
+
 // Google's /models list names each model "models/<name>".
 const MODELS_PREFIX = /^models\//;
 
@@ -19,10 +23,11 @@ export function normalizeModelName(value) {
   return model;
 }
 
-// True for a model a real provider cannot use: an empty name, or the mock placeholder.
+// True for a model a real provider cannot use: an empty name, the mock placeholder, or
+// the in-browser route's name.
 export function isPlaceholderModel(model) {
   const name = normalizeModelName(model);
-  return !name || name === MOCK_MODEL_NAME;
+  return !name || name === MOCK_MODEL_NAME || name === BROWSER_LOCAL_MODEL_NAME;
 }
 
 /**
