@@ -145,12 +145,29 @@ function renderDelta(delta) {
   }
 }
 
+// One counted sentence about the board on screen, derived from the brief itself. It states
+// what the data says and nothing about what it means.
+function renderMeasured(brief) {
+  const desc = $('#board-desc');
+  if (!desc) return;
+  const items = Object.values(brief.buckets || {}).flat();
+  const base = desc.dataset.description || desc.textContent.replace(/\s*Of these .*$/, '');
+  desc.dataset.description = base;
+  if (brief.board?.id !== 'jira-snapshot' || !items.length) { desc.textContent = base; return; }
+  const hours = items.map((i) => Number(i.updatedHoursAgo) || 0);
+  const overWeek = hours.filter((h) => h > 168).length;
+  const longest = Math.round(Math.max(...hours) / 24);
+  desc.textContent = `${base} Of these ${items.length} real issues, ${overWeek} have had no update for more than a week, and the longest silence is ${longest} days. Counted from the snapshot on this page.`;
+}
+
 async function generate({ quiet = false } = {}) {
   const btn = $('#generate');
   btn.disabled = true;
   try {
-    renderBrief(await call('get_shift_brief', { board: boardId }));
+    const brief = await call('get_shift_brief', { board: boardId });
+    renderBrief(brief);
     renderDelta(await call('get_delta_since_last_handover', { board: boardId }));
+    renderMeasured(brief);
   } catch (err) {
     $('#cols').textContent = '';
     $('#cols').append(el('div', { class: 'col' }, el('div', { class: 'empty', text: 'Could not build the brief: ' + err.message })));
