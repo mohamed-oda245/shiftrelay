@@ -30,6 +30,7 @@ import { OtariConnect } from "./otari-connect.js";
 import { InUseLine } from "./in-use-line.js";
 import { EnterKey } from "./enter-key.js";
 import { isPublisherFundedRouter } from "./engine.js";
+import { isBrowserLocalRouter, localRouter, LOCAL_MODEL } from "./local-router.js";
 import { trustedHtml } from "./trusted-types.js";
 
 export const AI_MODEL_SETTINGS_LABEL = "AI model settings";
@@ -340,7 +341,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
 
   const net = engine.top?.network;
   const title = manifest?.networks?.[0]?.description || net?.name || "Agent network";
-  const needsByok = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
+  const needsByok = !engine.mockLLM && !engine.localLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
   // The Connect buttons need an https page (or this computer's own address) in its own tab.
   const canConnect = OpenRouterConnect.isAvailable();
   const canConnectOtari = OtariConnect.isAvailable();
@@ -366,6 +367,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   }
   const settingsBodyHtml = `
     <div class="ns-settings-body">
+      ${engine.localLLM ? `<div class="ns-local-model" id="ns-local-model">
+        <strong>The model runs in this browser</strong>
+        <p class="ns-hint" id="ns-local-state">Checking which model this browser can run…</p>
+        <button id="ns-local-start" type="button" hidden>Download the in-browser model</button>
+        <div class="ns-hint" id="ns-local-progress" hidden></div>
+      </div>` : ""}
       <div class="ns-in-use" id="ns-in-use"></div>
       <label>Saved setup <select id="ns-profile"></select></label>
       <div class="ns-key-help"${needsByok ? "" : " hidden"}>
@@ -423,6 +430,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       <div class="ns-title">${escapeHtml(manifest?.brand || net?.name || "neuro-san-web")}</div>
       ${engine.mockLLM
         ? `<div class="ns-llmbadge mock" title="The default router is a deterministic mock — it ignores the model name. Add a real key + router in ⚙ settings.">⚠ MOCK LLM — no real model</div>`
+        : engine.localLLM
+          ? `<div class="ns-llmbadge real" title="This site runs its model in your browser (browser://local). No API key is needed; the badge names the model once one has answered.">● in-browser model — no key needed</div>`
         : needsByok
           ? `<div class="ns-llmbadge error" title="${escapeHtml(setupMessage)}">API key required</div>`
         : `<div class="ns-llmbadge pending" title="Configured router: ${escapeHtml(engine.top?.llm?.baseUrl || "")}. It will be verified by the first response.">LLM configured — awaiting verification</div>`}
@@ -544,9 +553,16 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         const badge = root.querySelector(".ns-llmbadge");
         if (badge) {
           if (ev.status === "error") {
-            badge.className = "ns-llmbadge error";
-            badge.textContent = "LLM ERROR — not verified";
-            badge.title = ev.error || "The configured LLM request failed.";
+            if (engine.localLLM && localRouter.state !== "ready" && localRouter.state !== "builtin") {
+              // Nothing failed here: the visitor has not started the in-browser model yet.
+              badge.className = "ns-llmbadge pending";
+              badge.textContent = "in-browser model not started";
+              badge.title = localRouter.detail || "Start the in-browser model in ⚙ AI model settings.";
+            } else {
+              badge.className = "ns-llmbadge error";
+              badge.textContent = "LLM ERROR — not verified";
+              badge.title = ev.error || "The configured LLM request failed.";
+            }
           } else if (ev.mock) {
             if (!engine.mockLLM) {
               routingViolation = true;
@@ -1120,17 +1136,76 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   // one the chat calls, after the setup and any upgrade from the mock router.
   const activeRouter = engine.top?.llm?.baseUrl || "";
   const inUseEl = root.querySelector("#ns-in-use");
-  inUseEl.textContent = InUseLine.text({
-    mock: engine.mockLLM,
-    publisherFunded: engine.publisherFundedLLM,
-    key: engine.byokKey,
-    router: activeRouter,
-    model: engine.modelOverride,
-    siteModel: effectiveModel("", frontSpec?.llm_config?.model_name, net?.config?.llm_config?.model_name),
-    providers: API_KEY_PROVIDERS,
-    viaThisSite: !staticMode && !!byokRouter && resolveByokRouter(activeRouter) === resolveByokRouter(byokRouter),
-  });
+  // Name the model the chat actually uses. For the in-browser route that is whichever
+  // model this browser runs, never a provider's, so the line follows the router's state.
+  const renderInUse = (localSnapshot = null) => {
+    if (engine.localLLM) {
+      const started = localSnapshot && (localSnapshot.state === "ready" || localSnapshot.state === "builtin");
+      inUseEl.textContent = started
+        ? `In use: ${localSnapshot.model} · runs in this browser, no key needed`
+        : "In use: no model in this browser · the board brief needs none; a key adds written answers";
+      return;
+    }
+    inUseEl.textContent = InUseLine.text({
+      mock: engine.mockLLM,
+      publisherFunded: engine.publisherFundedLLM,
+      key: engine.byokKey,
+      router: activeRouter,
+      model: engine.modelOverride,
+      siteModel: effectiveModel("", frontSpec?.llm_config?.model_name, net?.config?.llm_config?.model_name),
+      providers: API_KEY_PROVIDERS,
+      viaThisSite: !staticMode && !!byokRouter && resolveByokRouter(activeRouter) === resolveByokRouter(byokRouter),
+    });
+  };
+  renderInUse();
   inUseEl.title = activeRouter;
+  // The in-browser model: say which route this browser can take, and download nothing
+  // until the visitor asks for it.
+  if (engine.localLLM) {
+    const localStateEl = root.querySelector("#ns-local-state");
+    const localStartEl = root.querySelector("#ns-local-start");
+    const localProgressEl = root.querySelector("#ns-local-progress");
+    const renderLocal = (snapshot) => {
+      if (!localStateEl || !localStartEl || !localProgressEl) return;
+      const webgpuMb = LOCAL_MODEL.webgpu.mb;
+      if (snapshot.state === "builtin") {
+        localStateEl.textContent = `Ready: ${snapshot.model}, built into this browser. No download and no key.`;
+        localStartEl.hidden = true;
+        localProgressEl.hidden = true;
+      } else if (snapshot.state === "ready") {
+        localStateEl.textContent = `Ready: ${snapshot.model}. No key is needed.`;
+        localStartEl.hidden = true;
+        localProgressEl.hidden = true;
+      } else if (snapshot.state === "downloading") {
+        localStateEl.textContent = snapshot.detail || "Downloading the in-browser model…";
+        localStartEl.hidden = true;
+        localProgressEl.hidden = false;
+        localProgressEl.textContent = `${snapshot.progress}%`;
+      } else if (snapshot.state === "error") {
+        localStateEl.textContent = `${snapshot.detail} Add your own provider key below to chat.`;
+        localStartEl.hidden = false;
+        localStartEl.textContent = `Try the download again (${webgpuMb} MB)`;
+        localStartEl.disabled = false;
+        localProgressEl.hidden = true;
+      } else if (snapshot.state === "needs-key" || snapshot.state === "needs-download") {
+        // No model in this browser: the brief needs none, and an answer in words needs a key.
+        localStateEl.textContent = `${snapshot.detail} The board brief on this page needs no model at all. For an answer in words, add your own provider key below, or open this page in Chrome, whose built-in model this page uses when it is ready.`;
+        localStartEl.hidden = true;
+        localProgressEl.hidden = true;
+      } else {
+        localStateEl.textContent = "Checking which model this browser can run…";
+        localStartEl.hidden = true;
+      }
+      renderInUse(snapshot);
+    };
+    localRouter.onState(renderLocal);
+    localStartEl.addEventListener("click", async () => {
+      localStartEl.disabled = true;
+      localStartEl.textContent = "Starting…";
+      await localRouter.prepare();
+    });
+    localRouter.probe();
+  }
   // Without a visitor-chosen model, each agent sends its declared model, then the
   // network's, or else the mock placeholder. Check the same model the runner sends.
   let everyAgentHasModel = true;
@@ -1141,8 +1216,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     if (callsModel && isPlaceholderModel(sent)) everyAgentHasModel = false;
   }
   // The Model field is optional only when every agent already has a model. Otherwise it
-  // is marked required, like the API key.
-  if (!everyAgentHasModel) {
+  // is marked required, like the API key. The in-browser route needs no model name.
+  if (!everyAgentHasModel && !engine.localLLM) {
     root.querySelector("#ns-model-label").innerHTML = trustedHtml('Model <span aria-hidden="true">*</span>');
     modelEl.placeholder = "Enter a model your provider supports";
     modelEl.required = true;
@@ -1236,7 +1311,13 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   );
   const refreshHint = () => {
     const hasKey = keyEl.value.trim().length > 0;
-    if (hasKey && isMockRouter(routerEl.value.trim())) {
+    if (hasKey && isBrowserLocalRouter(routerEl.value.trim())) {
+      hintEl.className = "ns-hint warn";
+      hintEl.textContent = `⚠ This router runs a model in your browser. Your key switches the chat to ${byokRouter || "this site's provider route"} when you save, and the in-browser model is no longer used.`;
+    } else if (isBrowserLocalRouter(routerEl.value.trim())) {
+      hintEl.className = "ns-hint";
+      hintEl.textContent = `The in-browser model answers with no key and no server. Enter a key to use your own provider instead — it routes via ${byokRouter || "the proxy"}.`;
+    } else if (hasKey && isMockRouter(routerEl.value.trim())) {
       hintEl.className = "ns-hint warn";
       hintEl.textContent = `⚠ This router is the MOCK (ignores your key). It will be switched to the real proxy ${byokRouter || ""} when you save.`;
     } else if (isMockRouter(routerEl.value.trim())) {
@@ -1294,14 +1375,14 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   const lacksModel = (requireActiveKey, router, key, model) => {
     // A send uses the applied setup.
     if (requireActiveKey) {
-      if (engine.mockLLM) return false;
+      if (engine.mockLLM || engine.localLLM) return false;
       if (engine.modelOverride) return isPlaceholderModel(engine.modelOverride);
       return !everyAgentHasModel;
     }
     // Apply checks the form it is about to save.
     if (!key || key === "demo") return false;
-    // With a real key, Apply switches a mock router to the BYOK router.
-    const nextRouter = byokRouter && isMockRouter(router) ? byokRouter : router;
+    // With a real key, Apply switches a mock or in-browser router to the BYOK router.
+    const nextRouter = byokRouter && (isMockRouter(router) || isBrowserLocalRouter(router)) ? byokRouter : router;
     if (isMockRouter(nextRouter)) return false;
     if (model) return isPlaceholderModel(model);
     return !everyAgentHasModel;
@@ -1324,7 +1405,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     const key = keyEl.value.trim();
     const model = normalizeModelName(modelEl.value);
     modelEl.value = model;
-    if (requireActiveKey && !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo")) {
+    if (requireActiveKey && !engine.mockLLM && !engine.localLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo")) {
       const message = key
         ? "Your API key is ready. Select Save and start before sending a request."
         : setupMessage;
@@ -1348,7 +1429,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       return false;
     }
     if (!model) return true;
-    if ((key || model) && byokRouter && isMockRouter(router)) {
+    if ((key || model) && byokRouter && (isMockRouter(router) || isBrowserLocalRouter(router))) {
       router = byokRouter;
       routerEl.value = router;
       refreshHint();
@@ -1861,4 +1942,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
+      }
