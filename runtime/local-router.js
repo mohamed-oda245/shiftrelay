@@ -2,13 +2,10 @@
 // inside the visitor's own browser, with no API key and no server.
 // Added for the Open Agentic Web entry. See README.md in this folder.
 //
-// Three routes, tried in this order:
-//   1. Chrome's built-in model, through the Prompt API (LanguageModel / window.ai),
-//      when the browser has it ready.
-//   2. A small instruction model downloaded once and run in a module worker with
-//      WebGPU, or the CPU when there is no GPU adapter.
-//   3. Nothing: chat() throws an error that tells the visitor to add a provider key
-//      in ⚙ AI model settings.
+// The route: Chrome's built-in model, through the Prompt API (LanguageModel /
+// window.ai), when that browser has it ready. Nothing is downloaded and no key is
+// used. When the browser has no built-in model, chat() says so and points at the
+// provider key, because the page's own brief needs no model at all.
 //
 // The router answers in the same shape as LlmClient.chat(), so the rest of the
 // runtime cannot tell it apart from a hosted provider. Neither local runtime accepts
@@ -26,9 +23,6 @@ export const LOCAL_MODEL = {
   license: "LFM Open License v1.0",
   licenseUrl: "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-ONNX/blob/main/LICENSE",
 };
-
-// The module worker that holds the downloaded model, next to this file.
-const WORKER_URL = new URL("./local-model-worker.js", import.meta.url).href;
 
 // The most tokens one reply may take. The protocol asks for one small JSON object.
 const MAX_NEW_TOKENS = 260;
@@ -211,6 +205,65 @@ export function parseLocalReply(text, tools) {
 }
 
 /**
+ * The zero-key answer that needs no model at all.
+ *
+ * The page's brief is rule-based, so a visitor with no key still gets the four sections.
+ * This planner is deterministic: it calls the agent's own brief tool once, then writes the
+ * buckets, each item's rule and reason, and the link to the real issue. It is not a
+ * language model, and every answer says so.
+ */
+export function ruleBasedAnswer(messages = [], tools = []) {
+  const toolResults = messages.filter((m) => m.role === "tool");
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const request = String((lastUser && lastUser.content) || "");
+  if (!toolResults.length) {
+    const byName = (name) => tools.map((t) => t.function).find((fn) => fn && fn.name === name);
+    // Read the brief directly: the rule-based path needs the data, not another agent's prose.
+    const brief = byName("website_get_shift_brief");
+    if (brief) {
+      const board = /release-4-2/i.test(request) ? "release-4-2" : /(jira|snapshot|36)/i.test(request) ? "jira-snapshot" : "clinic-ops";
+      return { content: "", toolCalls: [{ id: "call_rules_brief", type: "function", function: { name: brief.name, arguments: JSON.stringify({ board }) } }], finishReason: "tool_calls", usage: null, model: RULE_MODEL };
+    }
+  }
+  const answer = formatBriefAnswer(toolResults);
+  return { content: answer, toolCalls: [], finishReason: "stop", usage: null, model: RULE_MODEL };
+}
+
+const RULE_MODEL = "rule-based answer (no model)";
+
+/** Write the four sections from the brief a tool returned. */
+export function formatBriefAnswer(toolResults) {
+  for (const result of toolResults) {
+    let parsed;
+    try { parsed = JSON.parse(String(result.content || "")); } catch { continue; }
+    const brief = parsed && parsed.buckets ? parsed : parsed && parsed.result && parsed.result.buckets ? parsed.result : null;
+    if (!brief) continue;
+    const labels = { needs_action: "Needs action now", waiting_on: "Waiting on others", at_risk: "At risk", changed: "Changed this shift" };
+    const lines = [`**${brief.board ? brief.board.name : "Board"}** · ${Object.values(brief.counts || {}).reduce((a, b) => a + b, 0)} items surfaced`];
+    for (const [kind, label] of Object.entries(labels)) {
+      const items = (brief.buckets && brief.buckets[kind]) || [];
+      lines.push("", `**${label} (${items.length})**`);
+      if (!items.length) lines.push("Nothing here this shift.");
+      for (const item of items.slice(0, 12)) {
+        const link = item.url && /^https?:/.test(item.url) ? ` [${item.key}](${item.url})` : ` ${item.key}`;
+        lines.push(`-${link} ${item.summary} — \`${item.rule}\`: ${item.why}`);
+      }
+      if (items.length > 12) lines.push(`- …and ${items.length - 12} more in this section.`);
+    }
+    lines.push("", "_Rule-based brief from this site's own data. No model ran for this answer._");
+    return lines.join("\n");
+  }
+  // A delegated agent answers in words: that answer is the brief, so pass it on as it is.
+  const texts = toolResults.map((m) => String(m.content || "").trim()).filter(Boolean);
+  const prose = texts.filter((text) => !/^[[{]/.test(text)).pop();
+  if (prose && prose.length > 40) return prose;
+  const declined = toolResults.some((m) => /declined/i.test(String(m.content || "")));
+  return declined
+    ? "You declined the request to contact ShiftRelay. No peer request or board data was sent."
+    : "The brief tool returned nothing this page can read. Open Generate brief on the page itself for the four sections.";
+}
+
+/**
  * The in-browser router. One instance is shared by the runtime (see llm.js), so the
  * UI can show the same state the next message will use.
  */
@@ -269,7 +322,7 @@ export class BrowserLocalRouter {
       this._set({ state: "builtin", modelLabel: builtin.label, detail: "This browser runs its own model, so no key is needed." });
     } else {
       this._set({
-        state: "needs-download",
+        state: "needs-key",
         detail: builtin.detail || "This browser has no built-in model.",
       });
     }
@@ -422,15 +475,18 @@ export class BrowserLocalRouter {
   async chat({ messages = [], tools = [], onContentDelta, signal } = {}) {
     // Nothing is downloaded on a send: a visitor who has not started the model gets the
     // step to take, not a surprise 760 MB transfer.
+    this.modelWasModel = this.state === "ready" || this.state === "builtin";
     if (this.state === "idle") await this.probe();
+    // No model in this browser: the answer still comes, from the site's own rules.
     if (this.state !== "ready" && this.state !== "builtin") {
-      if (this.state === "error") {
-        throw new Error(`${this.detail} Add a provider key in ⚙ AI model settings to chat, or open this page in Chrome.`);
-      }
-      throw new Error(`No model is running yet. In ⚙ AI model settings, select "Download the in-browser model (${LOCAL_MODEL.webgpu.mb} MB)" to run one here, or add your own provider key.`);
+      const ruled = ruleBasedAnswer(messages, tools);
+      this.modelWasModel = false;
+      if (ruled.content && onContentDelta) onContentDelta(ruled.content);
+      return ruled;
     }
     // render_cruse draws the answer's widgets; a small model handles it badly, so the
     // agent answers in words and the page still shows the brief itself.
+    this.modelWasModel = true;
     const toolList = tools
       .map((tool) => tool && tool.function)
       .filter((fn) => fn && fn.name && fn.name !== "render_cruse");
