@@ -36,7 +36,13 @@
       },
       "fallback": "When neither route is available, the page asks for the visitor's own provider key in AI model settings and runs nothing else."
     },
-    "note": "The site pays for this route: the provider key stays on the server and never reaches the browser. The in-browser model and the visitor's own key stay available in AI model settings."
+    "note": "The site pays for this route: the provider key stays on the server and never reaches the browser. The in-browser model and the visitor's own key stay available in AI model settings.",
+    "model_name": "qwen/qwen3.8-27b",
+    "fallback_model_name": "openai/gpt-oss-20b",
+    "models": [
+      "qwen/qwen3.8-27b",
+      "openai/gpt-oss-20b"
+    ]
   },
   "allowed_peers": [],
   "peer_policy": {
