@@ -246,14 +246,30 @@ export class LlmClient {
       if (hostOf(this.baseUrl) === "api.anthropic.com") {
         headers["anthropic-dangerous-direct-browser-access"] = "true";
       }
-      const resp = await fetch(`${this.baseUrl}/chat/completions`, {
+      // One retry when the site's shared route says it is busy: a visitor asking a real
+      // question should not read "try again in a moment" on the first attempt when a second
+      // attempt a second later would have answered. Every other failure keeps one attempt.
+      const postOnce = () => fetch(`${this.baseUrl}/chat/completions`, {
         method: "POST",
         headers,
         body: JSON.stringify(body),
         signal: turnSignal,
       });
+      const isSiteBusy = (response, text) =>
+        this.publisherFunded
+        && !response.ok
+        && String(text || "").trim()
+        && (response.headers.get("Content-Type") || "").startsWith("text/plain");
+      let resp = await postOnce();
+      let refusal = resp.ok ? "" : await resp.clone().text().catch(() => "");
+      if (isSiteBusy(resp, refusal)) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        this.trace?.update(span, { retry: "site-busy" });
+        resp = await postOnce();
+        refusal = resp.ok ? "" : await resp.clone().text().catch(() => "");
+      }
       if (!resp.ok) {
-        const txt = await resp.text().catch(() => "");
+        const txt = refusal || (await resp.text().catch(() => ""));
         // A publisher-funded router's plain-text refusal (its free allowance is used up, say)
         // is written for the visitor. It is an answer, not a failure: hand it back as this
         // turn's text so the chat shows one plain sentence, and mark the route so the badge
