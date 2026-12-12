@@ -5,7 +5,7 @@
       "name": "shiftrelay_handover",
       "front_man": "shiftrelay_assistant",
       "hocon": "./shiftrelay_handover.network.json",
-      "description": "Turns a board into a shift handover brief: four buckets, each item with the rule that put it there and the reason in plain words. Ships a real anonymous snapshot of Atlassian's public JRASERVER and CONF projects: 43 issues read, 40 kept in the brief (keys open the real Jira issues) and two clearly labelled fictional demo boards.",
+      "description": "Turns a board into a shift handover brief: four groups, each item with the rule that put it there and the reason in plain words. Ships a real anonymous snapshot of Atlassian's public JRASERVER and CONF projects: 43 issues read, 40 kept in the brief (keys open the real Jira issues) and two clearly labelled fictional demo boards.",
       "tags": [
         "agentified-website",
         "shift-handover"
