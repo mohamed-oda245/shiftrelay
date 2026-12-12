@@ -276,6 +276,16 @@ function materialise(issues) {
 function demoBoards() {
   return [
     {
+      id: 'jira-snapshot',
+      name: 'Atlassian public Jira snapshot',
+      source: 'jira',
+      baseUrl: 'https://jira.atlassian.com',
+      description: '143 real unresolved issues in Atlassian\'s public JRASERVER and CONF projects, read anonymously from jira.atlassian.com at 03:34 Cairo on 12 Dec 2026: every issue still In Progress with no update for 48 hours or more, the unassigned high-priority ones and the ones updated in the last eight hours. Each key opens its real Jira issue.',
+      shiftHours: 8,
+      lastHandoverHoursAgo: 8,
+      issues: materialise(SNAPSHOT)
+    },
+    {
       id: 'clinic-ops',
       name: 'Clinic operations',
       source: 'demo',
@@ -293,16 +303,7 @@ function demoBoards() {
       lastHandoverHoursAgo: 8,
       issues: materialise(RELEASE)
     },
-    {
-      id: 'jira-snapshot',
-      name: 'Atlassian public Jira snapshot',
-      source: 'jira',
-      baseUrl: 'https://jira.atlassian.com',
-      description: '143 real unresolved issues in Atlassian\'s public JRASERVER and CONF projects, read anonymously from jira.atlassian.com at 03:34 Cairo on 12 Dec 2026: every issue still In Progress with no update for 48 hours or more, the unassigned high-priority ones and the ones updated in the last eight hours. Each key opens its real Jira issue.',
-      shiftHours: 8,
-      lastHandoverHoursAgo: 8,
-      issues: materialise(SNAPSHOT)
-    }
+
   ];
 }
 
