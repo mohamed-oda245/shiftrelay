@@ -52,7 +52,7 @@ function allowCors(res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Shiftrelay-Internal");
   res.setHeader("Access-Control-Max-Age", "86400");
   // Let the page (a different origin) read the diagnosis headers.
-  res.setHeader("Access-Control-Expose-Headers", "X-Shiftrelay-Reason, X-Shiftrelay-Upstream-Status, X-Shiftrelay-Model");
+  res.setHeader("Access-Control-Expose-Headers", "X-Shiftrelay-Reason, X-Shiftrelay-Upstream-Status, X-Shiftrelay-Model, X-Shiftrelay-Recovered");
 }
 
 function clientIp(req) {
