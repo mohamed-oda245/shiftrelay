@@ -28,31 +28,21 @@ export function registerActions(actions) {
       required: ['board'],
       properties: {
         board: { type: 'string', enum: boards.map((board) => board.id), description: 'Board ID: jira-snapshot, clinic-ops or release-4-2.' },
-        shift_hours: { type: 'number', minimum: 1, maximum: 72, description: 'Optional shift duration in hours.' },
-        bucket: { type: 'string', enum: ['needs_action', 'waiting_on', 'at_risk', 'changed'], description: 'Optional: return this bucket only, as {board, bucket, count, returned, more, items}. Omit it for the whole four-bucket brief.' },
-        limit: { type: 'number', minimum: 1, maximum: 20, description: 'Optional: how many items a single-bucket read returns (default 12).' }
+        bucket: { type: 'string', enum: ['needs_action', 'waiting_on', 'at_risk', 'changed'], description: 'Optional: return only this bucket. Pass the bucket the question asks about so the reply stays small enough to read in one go.' },
+        shift_hours: { type: 'number', minimum: 1, maximum: 72, description: 'Optional shift duration in hours.' }
       }
     },
-    execute: ({ board, shift_hours, bucket, limit }) => {
+    execute: ({ board, shift_hours, bucket }) => {
       const selected = resolveBoard(board);
       const brief = buildBrief(store.getBoard(selected.id), { thresholds: shift_hours ? { shiftHours: shift_hours } : {} });
-      // An agent that asks about one bucket gets that bucket only, capped to what a model can
-      // copy faithfully: a 36-item bucket is not something a small model can restate without
-      // losing it, and a lost list reads to the visitor as "the board has nothing". The page
-      // and the cross-origin caller ask without a bucket and still get the whole brief.
-      if (!bucket) return brief;
-      const all = brief.buckets[bucket] || [];
-      const cap = Math.min(Math.max(Number(limit) || 12, 1), 20);
-      const items = all.slice(0, cap);
-      const total = Object.values(brief.counts || {}).reduce((sum, n) => sum + n, 0);
+      const wanted = String(bucket || '').trim();
+      if (!wanted || !brief.buckets || !Object.prototype.hasOwnProperty.call(brief.buckets, wanted)) return brief;
+      // One bucket keeps the reply inside the route's per-message clamp, so the model
+      // reads the items themselves instead of a brief cut off after the counts.
       return {
-        board: brief.board,
-        bucket,
-        count: all.length,
-        total,
-        returned: items.length,
-        more: Math.max(0, all.length - items.length),
-        items
+        ...brief,
+        buckets: { [wanted]: brief.buckets[wanted] },
+        counts: { [wanted]: (brief.counts || {})[wanted] ?? brief.buckets[wanted].length }
       };
     }
   });
