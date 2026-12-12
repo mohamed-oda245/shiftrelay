@@ -189,7 +189,7 @@
       <div class="snapshot-stat"><strong>13</strong><span>untouched for over a year</span></div>
     </div>
     <p class="snapshot-line">On jira.atlassian.com (public, anonymous, no login): <a href="https://jira.atlassian.com/rest/api/2/search?jql=project%20%3D%20JRASERVER%20AND%20status%20%3D%20%22In%20Progress%22%20AND%20updated%20%3C%3D%20-2d%20ORDER%20BY%20updated%20ASC&amp;maxResults=100&amp;fields=key%2Csummary%2Cassignee%2Cupdated%2Cpriority%2Cstatus%2Cduedate"><code>project = JRASERVER AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code></a> · <a href="https://jira.atlassian.com/rest/api/2/search?jql=project%20%3D%20CONF%20AND%20status%20%3D%20%22In%20Progress%22%20AND%20updated%20%3C%3D%20-2d%20ORDER%20BY%20updated%20ASC&amp;maxResults=100&amp;fields=key%2Csummary%2Cassignee%2Cupdated%2Cpriority%2Cstatus%2Cduedate"><code>project = CONF AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code></a></p>
-    <p class="snapshot-note">27 in JRASERVER · 9 in CONF</p>
+    <p class="snapshot-note">27 in JRASERVER · 9 in CONF. The "Waiting on others" bucket is empty on this board because neither project has a blocked or waiting status among its unresolved issues; the rules are the same ones the demo boards use.</p>
     <p class="snapshot-note">A point-in-time view of real public tracker records, not a measured impact claim. Anonymous one-time snapshot, taken 12 Dec 2026. Nothing live is connected.</p>
   </section>
   <h2 class="snapshot-separation">Demo board <span>Fictional seeded data</span></h2>
@@ -249,7 +249,7 @@
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask ShiftRelay about the selected demo board</h2>
   <p>Ask what needs action, is waiting, at risk or changed this shift.</p>
-  <p class="assistant-note">With no key, your question and the selected demo board data stay in this browser: the model runs here. If you add a provider key, they go to the provider shown in AI model settings.</p>
+  <p class="assistant-note">With no key, your question and the selected board data go to this site's own model route on its server, which answers with the site's key; the key itself never reaches your browser. If you add your own provider key, they go to that provider instead. The board brief on this page needs no model at all.</p>
   <p id="assistant-status" role="status">Loading the browser agent. The board and peer demo work without any model; the assistant runs a model in this browser.</p>
   <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
 </section>
