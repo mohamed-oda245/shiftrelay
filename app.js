@@ -179,7 +179,9 @@ function renderMeasured(brief) {
   if (brief.board?.id !== 'jira-snapshot' || !items.length) { desc.textContent = base; return; }
   const hours = items.map((i) => Number(i.updatedHoursAgo) || 0);
   const overWeek = hours.filter((h) => h > 168).length;
-  const longest = Math.round(Math.max(...hours) / 24);
+  // Floor, not round: 35460.1 hours is 1477 days and a half, and a silence that has not
+  // completed its 1478th day is 1477 days. Rounding printed a day the data does not support.
+  const longest = Math.floor(Math.max(...hours) / 24);
   const option = $('#board') && $('#board').selectedOptions[0];
   const read = option ? Number((option.textContent.match(/\((\d+) issues\)/) || [])[1]) : NaN;
   const counted = Number.isFinite(read)

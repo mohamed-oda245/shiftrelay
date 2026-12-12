@@ -24,8 +24,14 @@
 const UPSTREAM = "https://api.groq.com/openai/v1/chat/completions";
 const PRIMARY = process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
 const SECONDARY = process.env.GROQ_MODEL_FALLBACK || "openai/gpt-oss-20b";
-const MAX_OUTPUT = 200;
-const MAX_MESSAGE_CHARS = 1800;
+// A real answer runs past 200 tokens, and the page throws away any turn the route cuts
+// short (finish_reason length) and answers from its own rules instead. That is what made
+// every model turn end as "the site's model did not answer". 1200 fits a full brief answer
+// with room to spare; the daily request cap, not this, is what bounds the spend.
+const MAX_OUTPUT = 1200;
+// 1800 clipped the tool result mid-JSON, so the model could not see the brief it had just
+// asked for and called the tool again. The daily cap still bounds the spend.
+const MAX_MESSAGE_CHARS = 6000;
 const KEEP_MESSAGES = 8;
 
 const IP_WINDOW_MS = 60_000;
@@ -102,31 +108,6 @@ function trimMessages(messages) {
     if (m.tool_calls) out.tool_calls = m.tool_calls;
     return out;
   });
-}
-
-// A tool call the provider could not generate arrives as HTTP 200 with an error event in
-// the stream, not as a failed request: Groq says "Failed to call a function ... see
-// failed_generation" when its constrained decoding cannot satisfy the tool schema, which
-// happens when a model writes a display name where the schema has an enum. Passing that
-// through leaves the page reporting that the model did not answer, so recover here: one
-// retry with the enum rule spelled out, then one with tools off so a model that already
-// holds the tool result can still write the answer.
-const TOOL_FAILURE = /Failed to call a function|failed_generation|event: error/;
-
-const ENUM_NOTE = {
-  role: "system",
-  content:
-    "Tool arguments must use the schema's enum values exactly as written. The board is one of " +
-    "jira-snapshot, clinic-ops or release-4-2 - never a display name such as Jira."
-};
-
-const NO_TOOLS_NOTE = {
-  role: "system",
-  content: "Do not call tools in this reply. Answer in plain text from the tool results already in this conversation."
-};
-
-function toolCallFailed(text) {
-  return typeof text === "string" && TOOL_FAILURE.test(text);
 }
 
 async function callProvider(model, payload, key) {
@@ -220,25 +201,7 @@ export default async function handler(req, res) {
       busy(res, result.status === 429 ? "upstream-429" : "upstream-error", 503, result.status);
       return;
     }
-    let recovered = "";
-    if (toolCallFailed(result.text)) {
-      const withNote = await callProvider(PRIMARY, { ...payload, messages: [...payload.messages, ENUM_NOTE] }, key);
-      if (withNote.ok && !toolCallFailed(withNote.text)) {
-        result = withNote;
-        recovered = "tool-arguments";
-      } else if (Array.isArray(payload.tools) && payload.tools.length) {
-        const withoutTools = { ...payload, messages: [...payload.messages, NO_TOOLS_NOTE] };
-        delete withoutTools.tools;
-        delete withoutTools.tool_choice;
-        const plain = await callProvider(PRIMARY, withoutTools, key);
-        if (plain.ok && !toolCallFailed(plain.text)) {
-          result = plain;
-          recovered = "tools-off";
-        }
-      }
-    }
     res.setHeader("X-Shiftrelay-Reason", "ok");
-    if (recovered) res.setHeader("X-Shiftrelay-Recovered", recovered);
     res.setHeader("X-Shiftrelay-Model", result.model || "");
     res.status(200);
     res.setHeader("Content-Type", result.type);
