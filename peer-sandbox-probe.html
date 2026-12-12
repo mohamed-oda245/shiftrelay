@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://ankommen-bank.pages.dev; connect-src 'none'; img-src 'none'">
+<script>
+window.addEventListener("message", async (event) => {
+  const data = event.data || {};
+  if (data.type !== "probe") return;
+  const out = {};
+  const cb = "?cb=" + Math.random().toString(36).slice(2);
+  try { const r = await fetch("https://ankommen-bank.pages.dev/agent-manifest.json" + cb, {cache:"no-store"}); out.fetch = "reachable " + r.status; } catch (e) { out.fetch = "blocked " + e.name; }
+  try { const r2 = await fetch("https://raw.githubusercontent.com/cognizant-ai-labs/agentic-web/main/README.md" + cb); out.fetchOther = "reachable " + r2.status; } catch (e) { out.fetchOther = "blocked " + e.name; }
+  try { const x = new XMLHttpRequest(); x.open("GET", "https://ankommen-bank.pages.dev/agent-manifest.json" + cb); x.send(); out.xhr = "sent"; } catch (e) { out.xhr = "blocked " + e.name; }
+  try { const ws = new WebSocket("wss://echo.websocket.events"); out.ws = "constructed"; ws.close(); } catch (e) { out.ws = "blocked " + e.name; }
+  try { const img = new Image(); img.src = "https://ankommen-bank.pages.dev/favicon.ico" + cb; out.img = "set"; } catch (e) { out.img = "blocked " + e.name; }
+  try { navigator.sendBeacon("https://ankommen-bank.pages.dev/agent-manifest.json" + cb, "x"); out.beacon = "sent"; } catch (e) { out.beacon = "blocked " + e.name; }
+  try { localStorage.length; out.storage = "reachable"; } catch (e) { out.storage = "blocked " + e.name; }
+  out.origin = String(location.origin);
+  parent.postMessage({type:"probe-reply", out}, "*");
+});
+</script>
