@@ -84,13 +84,18 @@ async function call(name, args) {
 
 function card(item) {
   return el('div', { class: 'card', 'data-key': item.key },
-    el('div', { class: 'key', text: item.key }),
+    el('div', { class: 'key' },
+      /^https?:/i.test(item.url || '')
+        ? el('a', { href: item.url, target: '_blank', rel: 'noopener noreferrer', text: item.key })
+        : document.createTextNode(item.key)),
     el('div', { class: 'summary', text: item.summary }),
     el('div', { class: 'meta' },
       el('span', { text: item.status }),
       el('span', { text: item.assignee || 'unassigned' }),
       el('span', { text: item.priority }),
-      item.dueInDays !== null && item.dueInDays !== undefined ? el('span', { text: item.dueInDays <= 0 ? 'due today' : `due in ${item.dueInDays}d` }) : ''
+      item.dueInDays !== null && item.dueInDays !== undefined
+        ? el('span', { text: item.dueInDays < 0 ? `${-item.dueInDays}d overdue` : item.dueInDays === 0 ? 'due today' : `due in ${item.dueInDays}d` })
+        : ''
     ),
     el('div', { class: 'why', 'data-rule': item.rule }, el('code', { text: item.rule }), document.createTextNode(item.why))
   );
