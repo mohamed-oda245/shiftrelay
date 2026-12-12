@@ -274,6 +274,8 @@ function findBrief(value, depth = 0) {
   }
   if (typeof value !== "object") return null;
   if (value.buckets && typeof value.buckets === "object") return value;
+  // The action's single-bucket shape: {board, bucket, count, returned, more, items}.
+  if (typeof value.bucket === "string" && Array.isArray(value.items)) return value;
   for (const key of ["result", "brief", "data", "response", "output", "content"]) {
     const found = findBrief(value[key], depth + 1);
     if (found) return found;
@@ -290,6 +292,23 @@ export function formatBriefAnswer(toolResults, request = "") {
     if (!brief) continue;
     const labels = BUCKET_LABELS;
     const focus = bucketFromQuestion(request);
+    if (typeof brief.bucket === "string" && !brief.buckets) {
+      // One bucket, already capped by the action: write it out in the same shape as the
+      // four-bucket brief so the answer never depends on which shape came back.
+      const label = labels[brief.bucket] || brief.bucket;
+      const items = Array.isArray(brief.items) ? brief.items : [];
+      const total = typeof brief.count === "number" ? brief.count : items.length;
+      const name = brief.board && brief.board.name ? brief.board.name : (typeof brief.board === "string" ? brief.board : "Board");
+      const lines = [`**${name}** · ${total} items surfaced`, "", `**${label} (${total})**`];
+      if (!items.length) lines.push("Nothing here this shift.");
+      for (const item of items) {
+        const link = item.url && /^https?:/.test(item.url) ? ` [${item.key}](${item.url})` : ` ${item.key}`;
+        lines.push(`-${link} ${item.summary} — \`${item.rule}\`: ${item.why}`);
+      }
+      if (brief.more > 0) lines.push(`- …and ${brief.more} more in this section.`);
+      lines.push("", "_Answered from this site's own rules and board data; no language model was used for this answer._");
+      return lines.join("\n");
+    }
     const total = Object.values(brief.counts || {}).reduce((a, b) => a + b, 0);
     const lines = [`**${brief.board ? brief.board.name : "Board"}** · ${total} items surfaced`];
     if (focus) lines.push("", `_Your question asked about ${labels[focus].toLowerCase()}, so that section is open first. The other three are collapsed below._`);
