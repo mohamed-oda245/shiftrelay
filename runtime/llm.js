@@ -275,19 +275,12 @@ export class LlmClient {
         // turn's text so the chat shows one plain sentence, and mark the route so the badge
         // says the page's rules answered and the model did not. Never throw it.
         if (this.publisherFunded && txt.trim() && (resp.headers.get("Content-Type") || "").startsWith("text/plain")) {
-          const note = txt.slice(0, 300).trim();
-          this.trace?.update(span, { httpStatus: resp.status, reason: note.slice(0, 120) });
-          this.trace?.end(span, {
-            finishReason: "stop",
-            contentChars: note.length,
-            mock: false,
-            verifiedReal: false,
-            respModel: "",
-            routeKind: "site-busy",
-          });
-          this._ruleOnly = 1;
-          if (onContentDelta) onContentDelta(note);
-          return { content: note, toolCalls: [], finishReason: "stop", model: "", usage: null };
+          // Tagged, not returned: the page's own rules answer this question whenever they
+          // can, and the busy sentence is only what the visitor sees when they cannot.
+          const busy = new Error(txt.slice(0, 300).trim());
+          busy.siteBusy = true;
+          this.trace?.update(span, { httpStatus: resp.status, reason: busy.message.slice(0, 120) });
+          throw busy;
         }
         // The visitor gets a short message that says what to do. The trace keeps the
         // provider's reply as it came.
@@ -340,6 +333,22 @@ export class LlmClient {
           this.trace?.end(span, { finishReason: "stop", contentChars: ruled.content.length, mock: false, verifiedReal: false, respModel: ruled.model, routeKind: "browser-rules" });
           if (onContentDelta) onContentDelta(ruled.content);
           return ruled;
+        }
+        if (err && err.siteBusy) {
+          // The rules had nothing for this question, so the visitor gets the route's own
+          // sentence as an answer - never a thrown error, never an empty bubble.
+          const note = String(err.message || "").trim();
+          this.trace?.end(span, {
+            finishReason: "stop",
+            contentChars: note.length,
+            mock: false,
+            verifiedReal: false,
+            respModel: "",
+            routeKind: "site-busy",
+          });
+          this._ruleOnly = 1;
+          if (onContentDelta) onContentDelta(note);
+          return { content: note, toolCalls: [], finishReason: "stop", model: "", usage: null };
         }
       }
       const friendlyError = ProviderError.friendly(err, this.baseUrl);
