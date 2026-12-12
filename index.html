@@ -21,15 +21,17 @@
   .head-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
   .peer-link { display:inline-block; padding:8px 12px; background:#183f35; color:white; text-decoration:none; font:600 12px system-ui,sans-serif; border-radius:4px; }
   .snapshot { margin-top:18px; max-width:1100px; padding:12px 14px; border:1px solid #d8ddd6; background:#fbfaf5; }
-  .snapshot-separation { margin:10px 0 0; font:12px system-ui,sans-serif; color:var(--muted); }
+  .snapshot-separation { margin:14px 0 0; padding-top:12px; border-top:1px solid #d7dbd2; font:600 14px system-ui,sans-serif; color:#315448; }
+  .snapshot-separation span { margin-left:8px; font:12px system-ui,sans-serif; color:var(--muted); }
   .wrap { margin-top:18px; border-top:1px solid #d7dbd2; }
   .console-count-empty { display:none; }
   .snapshot-counts { display:flex; flex-wrap:wrap; gap:24px; margin-bottom:8px; }
   .snapshot-stat { display:flex; align-items:baseline; gap:8px; }
   .snapshot-stat strong { font:600 32px/1 Georgia,serif; color:#183b32; }
   .snapshot-stat span { font:12px system-ui,sans-serif; color:var(--muted); }
-  .snapshot-line { margin:7px 0 0; font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; color:#43534a; overflow-wrap:anywhere; word-break:normal; }
-  .snapshot-line code { white-space:normal; overflow-wrap:anywhere; }
+  .snapshot-line { margin:7px 0 0; font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; color:#43534a; overflow-wrap:break-word; word-break:normal; }
+  .snapshot-line a { display:block; margin-top:2px; }
+  .snapshot-line code { white-space:normal; overflow-wrap:break-word; word-break:normal; }
   .snapshot-note { margin:5px 0 0; font:11px system-ui,sans-serif; color:var(--muted); }
   [data-ns-slot="settings"] .ns-settings { max-width:300px; margin:0; }
   #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] { position:fixed; top:58px; right:185px; z-index:100; width:min(300px,calc(100vw - 32px)); padding:0; }
@@ -155,7 +157,7 @@
   @media(max-width:620px) { header{padding:20px 16px} h1{font-size:28px} .wrap{padding:16px} .console{margin:0 16px 18px} footer{padding:6px 16px 22px} .assistant{padding:0 16px} #assistant-heading{font-size:22px} .cols{gap:10px} .cols { grid-template-columns:minmax(0,1fr); } select{min-width:0;width:auto;max-width:100%} .brief-summary{font-size:12px} #agent-app.ns-composed-app [data-ns-slot="chat"] { height:560px; } #agent-app.ns-composed-app [data-ns-slot="chat"]>.ns-chat { min-height:0; } #agent-app .ns-header{gap:4px;padding:7px 8px;align-items:center} #agent-app .ns-title{font-size:14px;max-width:90px;line-height:1.2} #agent-app .ns-breadcrumb{font-size:10px;max-width:70px;overflow:hidden;text-overflow:ellipsis} #agent-app .ns-devtoggle{font-size:10px;padding:4px 6px} #agent-app .ns-llmbadge{font-size:9px;padding:3px 5px;max-width:112px;white-space:normal;text-align:center} #agent-app .ns-chat{min-width:0} #agent-app .ns-inputbar{flex-wrap:wrap} #agent-app .ns-input{min-width:0;flex:1 1 150px} #agent-app .ns-send,#agent-app #ns-newchat{font-size:12px;padding:6px 8px} #agent-app .ns-msg{max-width:94%;font-size:14px} }
   @media(prefers-reduced-motion:reduce) { *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important} }
   .col { display:flex; flex-direction:column; }
-  .col .card { flex:1 1 0; }
+  .col .card { flex:1 1 0; min-height:0; }
   .developer-trust { margin:0 42px 24px; padding:10px 14px; border:1px solid #d7dbd2; background:#f9f7ef; }
   .developer-trust>summary { cursor:pointer; font:600 12px system-ui,sans-serif; color:#315448; }
   .developer-trust>p { margin:8px 0; font:12px system-ui,sans-serif; color:var(--muted); }
@@ -191,7 +193,7 @@
     <p class="snapshot-note">27 in JRASERVER · 9 in CONF</p>
     <p class="snapshot-note">A point-in-time view of real public tracker records, not a measured impact claim. Anonymous one-time snapshot, taken 12 Dec 2026. Nothing live is connected.</p>
   </section>
-  <p class="snapshot-separation">The real Jira snapshot above is separate from the fictional demo boards below.</p>
+  <h2 class="snapshot-separation">Demo board <span>Fictional seeded data</span></h2>
 </header>
 
 <div class="wrap">
