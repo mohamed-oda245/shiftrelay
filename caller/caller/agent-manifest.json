@@ -1,0 +1,69 @@
+{
+  "brand": "ShiftRelay Caller Demo",
+  "networks": [
+    {
+      "name": "handover_caller",
+      "front_man": "caller_assistant",
+      "hocon": "./handover_caller.network.json",
+      "description": "A separate demo website that calls ShiftRelay for a fictional-board handover after visitor consent.",
+      "tags": [
+        "agentified-website",
+        "interoperability-demo"
+      ],
+      "sample_queries": [
+        "What needs action now on clinic-ops?",
+        "What is waiting on release-4-2?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "mock_router": "browser://mock",
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://mohamed-oda245.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Only the public ShiftRelay Pages origin is allowed."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "handover_caller",
+    "front_man": "caller_assistant",
+    "available": false,
+    "reason": "Static browser caller demo."
+  },
+  "theme": {
+    "primary": "#4b5563"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "handover_caller",
+        "front_man": "caller_assistant",
+        "aliases": [
+          "handover_caller",
+          "caller_assistant"
+        ],
+        "url": "handover_caller"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": false,
+    "direct_mcp_requires_cors": false,
+    "public_mcp_facade": false
+  }
+}
