@@ -13,6 +13,7 @@ import { fetchManifest, fetchText, resolveUrl, RemoteRegistry } from "./remote.j
 import { runAgent, toolFailure } from "./runner.js";
 import { McpClient } from "./mcp.js";
 import { fallbackModel, normalizeModelName } from "./model.js";
+import { isBrowserLocalRouter, localRouter } from "./local-router.js";
 import { interactionMessage } from "./cruse.js";
 import { createTurnEventStream } from "./execution-stream.js";
 import { TurnControl } from "./turn-control.js";
@@ -68,12 +69,15 @@ export function selectTopRouter(manifest, routerOverride, byokKey, modelOverride
   const hasExplicitModel = !!String(modelOverride || "").trim();
   let requested = String(routerOverride || "").replace(/\/$/, "");
   const requestedMock = requested && declared.mock === true && sameRouter(requested, declared.base_url);
+  // The in-browser route is this site's no-key default. A visitor who brings a key or
+  // names a model means their provider, so it is replaced the same way a mock is.
+  const requestedBrowserLocal = !!requested && isBrowserLocalRouter(requested) && sameRouter(requested, declared.base_url);
   // A publisher-funded default router is paid for by the site and takes no
   // visitor key (spec §4, "Default inference"). A visitor's own key never goes to it.
   const publisherFunded = declared.publisher_funded === true && declared.mock !== true;
   const requestedPublisherFunded = requested && publisherFunded && sameRouter(requested, declared.base_url);
 
-  if ((hasRealKey || hasExplicitModel) && (!requested || requestedMock || requestedPublisherFunded)) {
+  if ((hasRealKey || hasExplicitModel) && (!requested || requestedMock || requestedBrowserLocal || requestedPublisherFunded)) {
     if (!declared.byok_router) {
       throw new Error("A real API key is configured, but this site publishes no AI provider route.");
     }
@@ -205,6 +209,8 @@ export class Engine {
       this.trace.note("action_catalog", { count: this.actions.catalog({ base, network: network.name }).length,
         issues: this.actions.discoveryIssues });
       this.mockLLM = llm.mock; // true when using the deterministic mock router
+      this.localLLM = isBrowserLocalRouter(llm.baseUrl); // true when the model runs in this browser
+      this.localModel = this.localLLM ? localRouter : null; // the in-browser router the UI drives
       this.publisherFundedLLM = llm.publisherFunded; // true when the site pays and no key is needed
       this.byokRouter = manifest.llm_router?.byok_router || ""; // real-LLM proxy for BYOK keys
       this.trace.end(span, {
@@ -402,7 +408,8 @@ export class Engine {
       // LangChain.js AgentRunner intrinsic (neuro-san-web owns the loop)
       // The bundled LangChain runner expects an HTTP OpenAI-compatible endpoint.
       // Static bundles use the dependency-free manual loop for browser://mock.
-      externalRunner: llm.baseUrl === "browser://mock" ? null : self.agentRunner,
+      // Static bundles use the dependency-free manual loop for the in-browser routes.
+      externalRunner: (llm.baseUrl === "browser://mock" || isBrowserLocalRouter(llm.baseUrl)) ? null : self.agentRunner,
       routerBaseUrl: llm.baseUrl,
       mock: llm.mock,
       publisherFunded: llm.publisherFunded,
