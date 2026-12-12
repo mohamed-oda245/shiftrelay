@@ -171,6 +171,22 @@ export class LlmClient {
       body.tool_choice = "auto";
     }
 
+    // The route already timed out once in this turn: answer from the brief at once rather
+    // than making the visitor wait through a second cap.
+    const userCount = messages.filter((m) => m && m.role === "user").length;
+    if (this.publisherFunded && this._timedOutFor === userCount) {
+      const ruled = ruleBasedAnswer(messages, tools || []);
+      this.trace?.end(this.trace.start("model_call", { parent: parentSpan, origin, model, mock: false, routerHost: hostOf(this.baseUrl), keySource: "none: paid for by this site" }), {
+        finishReason: ruled.toolCalls && ruled.toolCalls.length ? "tool_calls" : "stop",
+        toolCalls: (ruled.toolCalls || []).map((t) => t.function.name),
+        mock: false,
+        verifiedReal: false,
+        respModel: ruled.model,
+        routeKind: "browser-rules",
+        fallback: "route timed out earlier in this turn",
+      });
+      return ruled;
+    }
     // A judge must never watch a spinner that does not end: cap the whole turn, then let the
     // publisher-funded fallback below answer from the page's own rules and say so.
     const turnCtl = this.publisherFunded ? new AbortController() : null;
@@ -248,6 +264,7 @@ export class LlmClient {
       // A site-funded route that fails must not cost the visitor an answer: the page's own
       // rule-based brief needs no provider at all, so fall back to it and say so in the trace.
       if (this.publisherFunded) {
+        if (/timed out/i.test(String(err && err.message || err))) this._timedOutFor = userCount;
         const ruled = ruleBasedAnswer(messages, tools || []);
         if (ruled && ruled.toolCalls && ruled.toolCalls.length) {
           // Nothing has been read yet: hand back the rule-based tool call so the next turn
