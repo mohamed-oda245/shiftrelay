@@ -216,24 +216,35 @@ export function ruleBasedAnswer(messages = [], tools = []) {
   const toolResults = messages.filter((m) => m.role === "tool");
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
   const request = String((lastUser && lastUser.content) || "");
+  // The runtime exposes the site's action under either name, depending on how the agent
+  // reaches it, so look for both.
+  const byName = (...names) => tools.map((t) => t.function).find((fn) => fn && names.includes(fn.name));
+  const brief = byName("website_get_shift_brief", "get_shift_brief");
+  const readDirectly = () => {
+    // Name the board from the question; when the visitor names none, use the board the
+    // page already has selected, so a first question still gets an answer.
+    const selected = typeof document !== "undefined" && document.querySelector("#board") ? document.querySelector("#board").value : "";
+    const board = /clinic/i.test(request) ? "clinic-ops"
+      : /release|4\.2/i.test(request) ? "release-4-2"
+        : /(jira|snapshot|atlassian)/i.test(request) ? "jira-snapshot"
+          : (selected || "jira-snapshot");
+    const args = { board };
+    const bucket = bucketFromQuestion(request);
+    if (bucket) args.bucket = bucket;
+    return { content: "", toolCalls: [{ id: "call_rules_brief", type: "function", function: { name: brief.name, arguments: JSON.stringify(args) } }], finishReason: "tool_calls", usage: null, model: RULE_MODEL };
+  };
   if (!toolResults.length) {
-    // The runtime exposes the site's action under either name, depending on how the agent
-    // reaches it, so look for both.
-    const byName = (...names) => tools.map((t) => t.function).find((fn) => fn && names.includes(fn.name));
     // Read the brief directly: the rule-based path needs the data, not another agent's prose.
-    const brief = byName("website_get_shift_brief", "get_shift_brief");
-    if (brief) {
-      // Name the board from the question; when the visitor names none, use the board the
-      // page already has selected, so a first question still gets an answer.
-      const selected = typeof document !== "undefined" && document.querySelector("#board") ? document.querySelector("#board").value : "";
-      const board = /clinic/i.test(request) ? "clinic-ops"
-        : /release|4\.2/i.test(request) ? "release-4-2"
-          : /(jira|snapshot|atlassian)/i.test(request) ? "jira-snapshot"
-            : (selected || "jira-snapshot");
-      return { content: "", toolCalls: [{ id: "call_rules_brief", type: "function", function: { name: brief.name, arguments: JSON.stringify({ board }) } }], finishReason: "tool_calls", usage: null, model: RULE_MODEL };
-    }
+    if (brief) return readDirectly();
   }
   const answer = formatBriefAnswer(toolResults, request);
+  // A delegated agent can answer with nothing this page can read - an empty presentation, or
+  // a wrapper with no text. Read the brief directly rather than telling the visitor the board
+  // could not be read, and only once: if the direct read already happened and still gave
+  // nothing, keep the honest fallback.
+  const readDirectlyAlready = messages.some((m) => m.role === "tool"
+    && (m.name === "website_get_shift_brief" || m.name === "get_shift_brief" || m.name === brief?.name));
+  if (brief && /I could not read that board just now/.test(answer) && !readDirectlyAlready) return readDirectly();
   return { content: answer, toolCalls: [], finishReason: "stop", usage: null, model: RULE_MODEL };
 }
 
