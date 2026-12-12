@@ -217,8 +217,15 @@ export class AgentNetwork {
 
 export function validateNetwork(network) {
   // Errors come from the cross-compiled kernel (neuro_san/kernel/validation.py).
+  // Two kinds of tool reference are resolved after this gate, so neither is a
+  // structural error here:
+  //  - a link slot, which the visitor fills with a peer URL at call time;
+  //  - a website_* name, which the runtime mounts from the site's manifest
+  //    actions.agentTools (buildToolTable in runner.js). The publisher decides which
+  //    actions exist, so an agent may declare one without the network defining it.
   const errors = validate_network(network.config).filter((message) =>
     ![...network.linkSlots].some((ref) => message.includes(`references missing tool '${ref}'.`))
+    && !/references missing tool 'website_[A-Za-z0-9_]+'\./.test(message)
   );
   const warnings = [];
 
