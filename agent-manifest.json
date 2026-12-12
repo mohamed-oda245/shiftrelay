@@ -19,10 +19,22 @@
     }
   ],
   "llm_router": {
-    "base_url": "browser://mock",
-    "mock": true,
-    "mock_router": "browser://mock",
-    "byok_router": "https://api.otari.ai/api/v1"
+    "base_url": "browser://local",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "browser_model": {
+      "runs_in": "the visitor's own browser",
+      "built_in": "Chrome's built-in model (Gemini Nano, through the Prompt API) when that browser has it ready",
+      "download": {
+        "id": "LiquidAI/LFM2.5-1.2B-Instruct-ONNX",
+        "label": "LFM2.5 1.2B Instruct",
+        "webgpu_mb": 760,
+        "wasm_mb": 850,
+        "license": "LFM Open License v1.0",
+        "license_url": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-ONNX/blob/main/LICENSE"
+      },
+      "fallback": "When neither route is available, the page asks for the visitor's own provider key in AI model settings and runs nothing else."
+    }
   },
   "allowed_peers": [],
   "peer_policy": {
@@ -61,7 +73,7 @@
   "deployment": {
     "mode": "static",
     "self_contained_runtime": true,
-    "browser_mock": true,
+    "browser_mock": false,
     "direct_byok": true,
     "direct_mcp_requires_cors": true,
     "public_mcp_facade": false
