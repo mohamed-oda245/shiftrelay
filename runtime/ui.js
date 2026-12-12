@@ -673,7 +673,16 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     input.value = "";
     addBubble(msgs, "user", text);
     currentBot = null;
-    const stream = engine.streamTurn(text, { interaction, slyData: { backend_token: "demo-customer-token-123" } });
+    // Tell the agent which board the visitor is looking at, so a question that names none
+    // is answered for the selected board instead of being hedged across the demo boards.
+    const boardSelect = root.querySelector("#board");
+    const boardId = boardSelect && boardSelect.value ? String(boardSelect.value) : "";
+    const boardLabel = boardSelect && boardSelect.selectedOptions && boardSelect.selectedOptions[0]
+      ? String(boardSelect.selectedOptions[0].textContent || "").trim() : "";
+    const turnText = boardId
+      ? `${text}\n\n(Board selected on the page: ${boardId}${boardLabel ? ` — ${boardLabel}` : ""}. Answer that board unless the question names another one.)`
+      : text;
+    const stream = engine.streamTurn(turnText, { interaction, slyData: { backend_token: "demo-customer-token-123" } });
     activeTurnStream = stream;
     setTurnInputState(true);
     try {
@@ -1947,4 +1956,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-              }
+}
