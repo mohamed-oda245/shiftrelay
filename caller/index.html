@@ -15,7 +15,7 @@ footer{border-top:1px solid #d8ddd4;padding-top:12px;margin-top:24px;font:12px s
 <label for="board">Demo board</label><select id="board"><option value="clinic-ops">Clinic operations (demo data)</option><option value="release-4-2">Release 4.2 (demo data)</option><option value="jira-snapshot">Atlassian public Jira snapshot (real anonymous read)</option></select>
 <label for="question">Question</label><input id="question" value="What needs action now?" maxlength="140">
 <button id="review" class="primary">Review request</button>
-<p id="status" role="status">No request has been sent.</p><div id="result" hidden><div id="brief"></div><details id="json-result"><summary>JSON</summary><pre id="raw-json"></pre></details></div>
+<p id="status" role="status">No request has been sent.</p><div id="result" hidden><pre id="trace" class="caller-notice" style="white-space:pre-wrap;margin:0 0 12px"></pre><div id="brief"></div><details id="json-result"><summary>JSON</summary><pre id="raw-json"></pre></details></div>
 <footer>ShiftRelay adapts the MIT-licensed Shiftbrief project. This caller only requests the read-only seeded brief.</footer>
 </main>
 <dialog id="consent"><h2>Allow this one peer request?</h2><p>Send this read-only request to ShiftRelay on mohamed-oda245.github.io?</p><pre id="preview"></pre><button id="allow" class="primary">Allow once</button> <button id="decline">Decline</button></dialog>
@@ -25,6 +25,7 @@ footer{border-top:1px solid #d8ddd4;padding-top:12px;margin-top:24px;font:12px s
 const ENTRY='https://mohamed-oda245.github.io/shiftrelay';
 const BRIDGE=ENTRY+'/bridge/action-bridge.html';
 const PROTOCOL='nsdeploy-actions-v1';
+const RUNTIME_ROUTER=ENTRY+'/runtime/local-router.js';
 const $=s=>document.querySelector(s), modal=$('#consent'), status=$('#status'), result=$('#result');
 const BOARDS={'clinic-ops':{label:'Clinic operations (demo data)',kind:'demo'},'release-4-2':{label:'Release 4.2 (demo data)',kind:'demo'},'jira-snapshot':{label:'Atlassian public Jira snapshot (real anonymous read)',kind:'real'}};
 function boardFromQuestion(q){const t=String(q||'').toLowerCase();if(/jira|snapshot|jrarserver|confs?erver|atlassian|real/.test(t))return 'jira-snapshot';if(/release|4\.2/.test(t))return 'release-4-2';return $('#board').value||'clinic-ops'}
@@ -38,9 +39,57 @@ let sequence=0;
 function rpc(port,type,fields={},timeout=15000){const id=++sequence;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{if(port._pending)port._pending.delete(id);reject(new Error('ShiftRelay bridge timed out.'))},timeout);port._pending??=new Map();port._pending.set(id,{resolve,reject,timer});port.postMessage({id,type,...fields})})}
 function connectFrame(frame,origin){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{removeEventListener('message',ready);reject(new Error('ShiftRelay bridge did not become ready.'))},12000);function ready(e){if(e.source!==frame.contentWindow||e.origin!==origin||e.data?.protocol!==PROTOCOL||e.data?.type!=='ready')return;clearTimeout(timer);removeEventListener('message',ready);const ch=new MessageChannel(),port=ch.port1;port._pending=new Map();port.onmessage=({data})=>{const p=port._pending.get(data?.id);if(!p)return;port._pending.delete(data.id);clearTimeout(p.timer);data.ok?p.resolve(data.value):p.reject(new Error(data.error||'Peer request failed.'))};frame.contentWindow.postMessage({protocol:PROTOCOL,type:'connect'},origin,[ch.port2]);resolve(port)}addEventListener('message',ready)})}
 async function sendApproved(board){const frame=document.createElement('iframe');frame.hidden=true;frame.title='ShiftRelay read-only action bridge';frame.sandbox='allow-scripts allow-same-origin';const origin=new URL(BRIDGE).origin;let port;try{frame.src=BRIDGE;document.body.append(frame);port=await connectFrame(frame,origin);const catalog=await rpc(port,'catalog');const action=Array.isArray(catalog)&&catalog.find(x=>x.name==='get_shift_brief'&&x.effect==='read');if(!action)throw new Error('ShiftRelay did not offer the expected read-only action.');return await rpc(port,'execute',{name:'get_shift_brief',args:{board},requestId:crypto.randomUUID()},180000)}finally{port?.close();frame.remove()}}
-$('#review').onclick=()=>{const q=$('#question').value.trim();if(!q){status.textContent='Add a question first.';return}const board=boardFromQuestion(q);modal.dataset.board=board;$('#preview').textContent='Board chosen from your question: '+BOARDS[board].label+'\nQuestion: '+q+'\nAction: get_shift_brief (read-only)\nData: '+dataLine(board);modal.showModal()};
+let loaded=null;
+async function loadNamedNetwork(){
+  const manifestUrl=ENTRY+'/agent-manifest.json';
+  const mResp=await fetch(manifestUrl,{cache:'no-store'});
+  if(!mResp.ok)throw new Error('the manifest at '+manifestUrl+' answered '+mResp.status);
+  const manifest=await mResp.json();
+  const declared=Array.isArray(manifest.networks)?manifest.networks[0]:null;
+  if(!declared||!declared.name)throw new Error('the manifest declares no network');
+  const file=declared.hocon||declared.network_file||(declared.name+'.network.json');
+  const networkUrl=new URL(file,ENTRY+'/').href;
+  const nResp=await fetch(networkUrl,{cache:'no-store'});
+  if(!nResp.ok)throw new Error('the network file at '+networkUrl+' answered '+nResp.status);
+  const network=await nResp.json();
+  const problems=validateNetwork(network,declared.front_man||declared.name);
+  loaded={manifestUrl,networkUrl,name:declared.name,front:declared.front_man||declared.name,network,problems};
+  return loaded;
+}
+function validateNetwork(network,frontName){
+  const problems=[];
+  if(!network||typeof network!=='object')return ['the network file is not a JSON object'];
+  const agents=Array.isArray(network.tools)?network.tools.filter(t=>t&&t.name&&t.function):[];
+  if(!agents.length)problems.push('no agents are declared');
+  if(!frontName)problems.push('the manifest names no front agent');
+  else if(!agents.some(a=>a.name===frontName))problems.push('front agent "'+frontName+'" is not one of the declared agents');
+  for(const a of agents){
+    if(!a.instructions)problems.push('agent '+a.name+' declares no instructions');
+    if(!Array.isArray(a.tools)||!a.tools.length)problems.push('agent '+a.name+' declares no downstream tools');
+  }
+  const briefAgent=agents.find(a=>a.name!==frontName);
+  if(briefAgent&&!(briefAgent.tools||[]).some(t=>/shift_brief/.test(String(t))))problems.push('the brief agent declares no brief action');
+  return problems;
+}
+async function runFrontAgentLocally(question,board){
+  const router=await import(RUNTIME_ROUTER);
+  const trace=['network '+loaded.name+' loaded from '+loaded.networkUrl,'validated: '+(loaded.network.tools||[]).length+' agents, front agent '+loaded.front+' present, brief action declared'];
+  const tools=[{type:'function',function:{name:'website_get_shift_brief',description:'Read the read-only handover brief for one board.',parameters:{type:'object',additionalProperties:false,required:['board'],properties:{board:{type:'string'}}}}}];
+  const messages=[{role:'user',content:question+'\n\n(Board selected: '+board+'. Answer that board unless the question names another one.)'}];
+  const plan=router.ruleBasedAnswer(messages,tools);
+  trace.push('front agent '+loaded.front+' ran locally in this tab: rules router, no model call, no agent host contacted');
+  if(!plan.toolCalls||!plan.toolCalls.length)throw new Error('the local front agent produced no action call');
+  const call=plan.toolCalls[0];
+  trace.push('action '+call.function.name+' ('+call.function.arguments+') sent over the bridge to '+new URL(ENTRY).origin);
+  const result=await sendApproved(board);
+  messages.push({role:'assistant',content:null,tool_calls:plan.toolCalls});
+  messages.push({role:'tool',name:call.function.name,content:JSON.stringify(result)});
+  trace.push('answer written locally from the tool result, in this tab');
+  return {trace,answer:router.formatBriefAnswer(messages.filter(m=>m.role==='tool'),question),result};
+}
+$('#review').onclick=async()=>{const q=$('#question').value.trim();if(!q){status.textContent='Add a question first.';return}const board=boardFromQuestion(q);modal.dataset.board=board;status.textContent='Loading the named network from '+ENTRY+'…';try{const net=await loadNamedNetwork();if(net.problems.length){result.hidden=true;status.textContent='Refused: the network at '+net.networkUrl+' failed validation — '+net.problems.join('; ')+'. Nothing was sent.';return}$('#preview').textContent='Network: '+net.name+' from '+net.networkUrl+'\nValidated: '+(net.network.tools||[]).length+' agents, front agent '+net.front+'\nBoard chosen from your question: '+BOARDS[board].label+'\nQuestion: '+q+'\nAction: get_shift_brief (read-only)\nData: '+dataLine(board);status.textContent='Network '+net.name+' loaded from '+net.networkUrl+' and validated. Nothing has been sent yet.';modal.showModal()}catch(e){result.hidden=true;status.textContent='Refused: '+e.message+'. Nothing was sent.'}};
 $('#decline').onclick=()=>{modal.close();status.textContent='Declined. No request was sent.';result.hidden=true};
-$('#allow').onclick=async()=>{modal.close();const btn=$('#allow'),q=$('#question').value.trim(),board=modal.dataset.board||boardFromQuestion(q);btn.disabled=true;status.textContent='Request approved. Contacting ShiftRelay for '+BOARDS[board].label+'…';result.hidden=true;try{const data=await sendApproved(board);renderBrief(data,bucketFromQuestion(q));$('#raw-json').textContent=JSON.stringify(data,null,2);result.hidden=false;status.textContent='ShiftRelay returned the rule-based brief for '+BOARDS[board].label+'. Question asked: '+q}catch(e){status.textContent='Peer call failed: '+e.message}finally{btn.disabled=false}};
+$('#allow').onclick=async()=>{modal.close();const btn=$('#allow'),q=$('#question').value.trim(),board=modal.dataset.board||boardFromQuestion(q);btn.disabled=true;status.textContent='Approved. Running '+loaded.front+' in this tab and asking ShiftRelay for the brief…';result.hidden=true;try{const run=await runFrontAgentLocally(q,board);$('#trace').textContent=run.trace.join('\n');renderBrief(run.result,bucketFromQuestion(q));$('#raw-json').textContent=JSON.stringify(run.result,null,2);result.hidden=false;status.textContent='Brief for '+BOARDS[board].label+' answered in this tab by the network loaded from '+new URL(loaded.networkUrl).origin+'.'}catch(e){status.textContent='Peer call failed: '+e.message}finally{btn.disabled=false}};
 })();
 const callerLink=document.querySelector('.caller-entry-link');if(callerLink)callerLink.href=location.hostname==='shiftrelay-seven.vercel.app'?'https://mohamed-oda245.github.io/shiftrelay/':'https://shiftrelay-seven.vercel.app/';
 </script>
