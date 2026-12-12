@@ -180,25 +180,132 @@ export function chosenArgs(definition, situation = {}) {
 }
 
 /**
- * Run the peer's own page-local read in this tab: their module, their definition, their
- * data. Nothing is posted anywhere; the call happens in this page's own JavaScript.
+ * The document the peer's script runs in: an opaque-origin frame whose policy allows only
+ * their own module to load, blocks every network request, and gives that code no access to
+ * this page. Their action is a pure function over data their module imports, so it needs
+ * neither the network nor the page.
+ *
+ * :param origin: The peer's origin, the one script source the policy allows.
+ * :return: The frame document as a string.
  */
-export async function runPeerAction(peer, loaded, situation = {}, { importModule } = {}) {
+export function sandboxDocument(origin) {
+  const policy =
+    `default-src 'none'; script-src 'unsafe-inline' ${origin}; connect-src 'none'; base-uri 'none'; form-action 'none'`;
+  const script = `
+let Action = null, definition = null;
+const ready = async (moduleUrl, exportName) => {
+  if (!definition) {
+    const module = await import(moduleUrl);
+    Action = module[exportName];
+    if (!Action || typeof Action.definition !== "function") throw new Error("their module does not export " + exportName);
+    definition = Action.definition({});
+  }
+  return definition;
+};
+window.addEventListener("message", async (event) => {
+  const data = event.data || {};
+  if (data.type !== "peer-action") return;
+  const reply = (payload) => parent.postMessage({ type: "peer-action-result", id: data.id, op: data.op, ...payload }, "*");
+  try {
+    const definition = await ready(data.moduleUrl, data.exportName);
+    if (data.op === "describe") {
+      reply({ ok: true, name: definition.name, inputSchema: definition.inputSchema });
+      return;
+    }
+    const result = definition.execute(data.args);
+    const probe = {};
+    try { localStorage.length; probe.localStorage = "reachable"; } catch (error) { probe.localStorage = "blocked (" + error.name + ")"; }
+    try { void parent.document.title; probe.page = "reachable"; } catch (error) { probe.page = "blocked (" + error.name + ")"; }
+    reply({ ok: true, result, probe });
+  } catch (error) {
+    reply({ ok: false, error: String((error && error.message) || error) });
+  }
+});
+`;
+  return (
+    '<!doctype html><meta charset="utf-8">' +
+    `<meta http-equiv="Content-Security-Policy" content="${policy}">` +
+    `<script>${script}<\/script>`
+  );
+}
+
+/**
+ * Ask the sandboxed frame to describe their action, then run it with the arguments this
+ * page chose from that schema, and return what came back. Two round trips, because the
+ * argument schema lives in their module and only the frame may load it.
+ *
+ * :param doc: The document that owns the frame.
+ * :param request: {moduleUrl, exportName, situation, timeoutMs}.
+ * :return: {name, inputSchema, args, result, probe}.
+ */
+export function runPeerActionInSandbox(doc, { moduleUrl, exportName, situation = {}, timeoutMs = 20000 }) {
+  return new Promise((resolve, reject) => {
+    const frame = doc.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.setAttribute("title", "Peer action sandbox");
+    frame.hidden = true;
+    const id = `peer-${Math.random().toString(36).slice(2)}`;
+    let settled = false;
+    let args = {};
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      window.removeEventListener("message", onMessage);
+      frame.remove();
+    };
+    const fail = (message) => {
+      cleanup();
+      reject(new Error(message));
+    };
+    const timer = setTimeout(() => fail("the sandboxed frame did not answer in time"), timeoutMs);
+    const ask = (payload) => frame.contentWindow.postMessage({ type: "peer-action", id, moduleUrl, exportName, ...payload }, "*");
+    const onMessage = (event) => {
+      if (event.source !== frame.contentWindow) return;
+      const data = event.data || {};
+      if (data.type !== "peer-action-result" || data.id !== id) return;
+      if (!data.ok) {
+        fail(data.error || "their action failed inside the sandbox");
+        return;
+      }
+      if (data.op === "describe") {
+        args = chosenArgs({ inputSchema: data.inputSchema || {} }, situation);
+        ask({ op: "execute", args });
+        return;
+      }
+      if (data.op !== "execute") return;
+      if (!data.result || data.result.ok === false) {
+        fail((data.result && data.result.reason) || "their action returned no answer");
+        return;
+      }
+      const name = data.name || "get_requirements";
+      const inputSchema = data.inputSchema || {};
+      cleanup();
+      resolve({ name, inputSchema, args, result: data.result, probe: data.probe || {} });
+    };
+    window.addEventListener("message", onMessage);
+    frame.srcdoc = sandboxDocument(new URL(moduleUrl).origin);
+    frame.addEventListener("load", () => ask({ op: "describe" }));
+    doc.body.append(frame);
+  });
+}
+
+/**
+ * Run the peer's own page-local read in a sandboxed frame: their module, their definition,
+ * their data, with no network and no access to this page.
+ */
+export async function runPeerAction(peer, loaded, situation = {}, { doc = document, runInSandbox = runPeerActionInSandbox } = {}) {
   const action = peer.action;
   if (!action || !action.module) throw new Error("this peer declares no page-local action module");
-  const load = importModule || ((url) => import(url));
-  const module = await load(action.module);
-  const ActionClass = module[action.exportName || "RequirementsAction"];
-  if (!ActionClass || typeof ActionClass.definition !== "function") {
-    throw new Error(`their module does not export ${action.exportName || "RequirementsAction"}`);
-  }
-  const definition = ActionClass.definition({});
-  const args = chosenArgs(definition, situation);
-  const result = definition.execute(args);
-  if (!result || result.ok === false) {
-    throw new Error((result && result.reason) || "their action returned no answer");
-  }
-  return { definition, args, result, moduleUrl: action.module };
+  const exportName = action.exportName || "RequirementsAction";
+  const outcome = await runInSandbox(doc, { moduleUrl: action.module, exportName, situation });
+  return {
+    definition: { name: outcome.name || "get_requirements", inputSchema: outcome.inputSchema || {} },
+    args: outcome.args || {},
+    result: outcome.result,
+    probe: outcome.probe || {},
+    moduleUrl: action.module
+  };
 }
 
 /** What the visitor ends up holding: their facts, in the shape this page shows them. */
@@ -297,7 +404,7 @@ export function renderPeerAnswer(doc, host, answer) {
       style: "margin:10px 0 0;font:12px/1.5 system-ui,sans-serif;color:#5a6b65",
       text:
         `Their facts, checked ${answer.checked || "by them"}: read by their own ${answer.actionName} action, ` +
-        `which ran in this tab from ${answer.moduleUrl}. Their agent's last step, phrasing the reply with a language model, ` +
+        `which ran in a sandboxed frame in this tab, from ${answer.moduleUrl}. Their agent's last step, phrasing the reply with a language model, ` +
         `is not run here: no model was called and nothing about you was sent. The handover brief above is unaffected.`
     })
   );
@@ -380,7 +487,7 @@ export function initPeerRun(doc = document) {
       `Their named network: resolved from that manifest and read from the same origin\n` +
       `Their read: ${peer.action ? peer.action.module : "none declared"}\n` +
       `What happens: this page reads those files, checks the network here, and runs their front agent's first step (their own read action) in this tab, so you keep the answer it returns.\n` +
-      `What their script can do: it runs in this page itself, not in a sandbox. It is loaded only after you allow it, and it can make network requests and read what this page keeps in your browser, so only load a peer you trust.\n` +
+      `Where their script runs: in a sandboxed frame, not in this page. That frame is a separate origin, so it cannot read this page or what your browser keeps for it, and the only thing that comes back is the answer it returns. It is still a third party's code running in your browser, so only load a peer you trust.\n` +
       `What this page does not do: no model is called, and nothing about you is sent to their server beyond those three file reads.`;
     modal.showModal();
   });
@@ -419,6 +526,7 @@ export function initPeerRun(doc = document) {
         `their instructions ask for ${asks.length ? asks[0] : "their read"}; their own action module declares it as ${action.definition.name}`,
         `read their action module from ${action.moduleUrl} and executed ${action.definition.name}(${JSON.stringify(action.args)}) in this tab`,
         `their action returned ${JSON.stringify(action.result).length} bytes of their public facts (checked ${action.result.checked || "n/a"})`,
+        `inside the sandboxed frame: browser storage ${action.probe.localStorage || "unknown"}, this page ${action.probe.page || "unknown"}`,
         `their last step, phrasing the reply with a language model, is not run here`
       );
       if (traceEl) {
