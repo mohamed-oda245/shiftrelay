@@ -277,8 +277,8 @@ const peerLink=document.querySelector(".peer-link");if(peerLink)peerLink.href="h
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask ShiftRelay about the selected board</h2>
   <p>Ask what needs action, what is waiting, what is at risk, or what changed this shift.</p>
-  <p class="assistant-note">The page's own rules answer by default. Switch the site's model on for open questions, and if it cannot answer, the same rules that built the brief write the answer and the label above the chat says which one did.</p>
-  <label class="model-switch" for="site-model"><input type="checkbox" id="site-model"> Use the site's model for open questions, with the rules as the fallback</label>
+  <p class="assistant-note">The site's model answers by default; if it cannot, the same rules that built the brief write the answer, and the label above the chat says which one did.</p>
+  <label class="model-switch" for="site-model"><input type="checkbox" id="site-model" checked> Use the site's model for open questions, with the rules as the fallback</label>
   <p class="model-switch-note" id="site-model-note">The site provides this model. On: the site's model writes the answer, and if it cannot, the page's own rules answer and the label says so. Off: the page's own rules answer every question and nothing is sent to a model.</p>
   <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
 </section>

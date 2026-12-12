@@ -20,7 +20,7 @@ This competition demo is not a measured customer deployment and makes no time-sa
 
 1. Open the ShiftRelay page, keep the real anonymous snapshot or choose `clinic-ops` or `release-4-2`, then select **Generate brief**.
 2. Read the count summary and the reason on each card. The page also shows what changed on the board since its previous handover.
-3. Ask the on-page assistant about a board. The page's own rules answer by default; switch **Use the site's model for open questions** on to have the site's model write the answer, and the label above the chat says which path answered. With the switch off, the rules answer every question instead.
+3. Ask the on-page assistant about a board. The site's model writes the answer, and the label above the chat says which path answered. Switch **Use the site's model for open questions** off if you want the page's own rules to answer every question instead.
 4. Open the separate caller page and ask: “What needs action now on the Jira snapshot board?” Review the consent card. **Allow** runs the peer query; **Decline** sends no request and returns no board data.
 
 For a live project, this entry is not ready to connect: the source adapter has not been exercised against Jira. Do not put real patient or customer information into this prototype.
@@ -54,7 +54,7 @@ The published network has two agents. `shiftrelay_assistant` is the front agent 
 
 ## Models and routing
 
-`agent-manifest.json` publishes `llm_router.base_url` as the site-funded route, with `publisher_funded: true`. The route is that base plus the OpenAI-compatible path, `https://shiftrelay-seven.vercel.app/api/llm/chat/completions`: a call to the bare base URL answers 404 because no handler sits there, which is the host answering, not the route being down. The page's own rules answer by default; switching the site's model on sends the question to this route, where the site pays for the call and the model writes the answer. If the route cannot answer, the turn finishes from the page's own rules and the label says the model did not answer. A visitor can switch the model off, and then the rules answer every question with no request leaving the browser. A visitor who brings a key is routed to the site's BYOK router instead.
+`agent-manifest.json` publishes `llm_router.base_url` as the site-funded route, with `publisher_funded: true`. The route is that base plus the OpenAI-compatible path, `https://shiftrelay-seven.vercel.app/api/llm/chat/completions`: a call to the bare base URL answers 404 because no handler sits there, which is the host answering, not the route being down. The page sends the question to this route by default, where the site pays for the call and the model writes the answer; switching the site's model off makes the page's own rules answer instead. If the route cannot answer, the turn finishes from the page's own rules and the label says the model did not answer. A visitor can switch the model off, and then the rules answer every question with no request leaving the browser. A visitor who brings a key is routed to the site's BYOK router instead.
 
 The runtime names the route it used in the trace and in the label above the chat: the model that answered, or a plain statement that no model ran. `runtime/local-router.js` holds the route and the tool protocol. The label and the settings panel name the route the browser took, and never claim a model that did not answer.
 
@@ -77,7 +77,7 @@ npm run check:caller
 
 - No customer or team data is connected. The default board is a real anonymous snapshot of public Jira, taken 12 Dec 2026; the other two boards are fictional demo data.
 - No measured customer impact or time savings are claimed.
-- With the site's model switched off, the page's own rules write every answer and nothing is sent to a provider. Switching it on uses the site-funded route above; if that route cannot answer, the rules write the answer and the label says so.
+- With the site's model switched off, the page's own rules write every answer and nothing is sent to a provider. With it on, the site-funded route above answers; if that route cannot answer, the rules write the answer and the label says so.
 - The page downloads nothing unless you open AI model settings and start the in-browser model: that fetches a 760 MB ONNX build of LFM2.5 1.2B (about 850 MB on the CPU route) into your browser. It is off until you start it, and the site-funded route above needs no download.
 - Peer access is read-only. The caller cannot add notes, change boards or message anyone.
 - The original Shiftbrief source includes an unexercised Jira adapter. This demo does not use it and is not itself a hosted MCP endpoint.
