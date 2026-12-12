@@ -315,7 +315,7 @@ export function formatBriefAnswer(toolResults, request = "") {
       return lines.join("\n");
     }
     const total = Object.values(brief.counts || {}).reduce((a, b) => a + b, 0);
-    const lines = [`**${brief.board ? brief.board.name : "Board"}** · ${total} items surfaced`];
+    const lines = [`**${brief.board ? brief.board.name : "Board"}** · ${total} items in the brief`];
     if (focus) lines.push("", `*Your question asked about ${labels[focus].toLowerCase()}, so that section is open first. The other three are collapsed below.*`);
     const order = focus ? [focus, ...Object.keys(labels).filter((k) => k !== focus)] : Object.keys(labels);
     for (const kind of order) {
