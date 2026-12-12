@@ -8,7 +8,7 @@ const CALLERS = ['*'];
 export function registerActions(actions) {
   actions.register({
     name: 'get_shift_brief',
-    description: 'Read a rule-based shift handover brief for one of the public seeded demo boards. The output contains fictional sample issue information; this is not connected to live Jira.',
+    description: 'Read a rule-based shift handover brief for one board. jira-snapshot is a real anonymous snapshot of public Jira projects (JRASERVER and CONF) taken 12 Dec 2026; clinic-ops and release-4-2 are fictional demo data. Nothing live is connected.',
     effect: 'read',
     availability: 'bridge',
     callerOrigins: CALLERS,
