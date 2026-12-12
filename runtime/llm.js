@@ -173,8 +173,8 @@ export class LlmClient {
 
     // The route already timed out once in this turn: answer from the brief at once rather
     // than making the visitor wait through a second cap.
-    const userCount = messages.filter((m) => m && m.role === "user").length;
-    if (this.publisherFunded && this._timedOutFor === userCount) {
+    if (this.publisherFunded && this._ruleOnly > 0) {
+      this._ruleOnly -= 1;
       const ruled = ruleBasedAnswer(messages, tools || []);
       this.trace?.end(this.trace.start("model_call", { parent: parentSpan, origin, model, mock: false, routerHost: hostOf(this.baseUrl), keySource: "none: paid for by this site" }), {
         finishReason: ruled.toolCalls && ruled.toolCalls.length ? "tool_calls" : "stop",
@@ -247,6 +247,7 @@ export class LlmClient {
       const routeKind = resp.headers.get("X-Nsdeploy-LLM-Route") || "";
       const result = await this._readSse(resp, onContentDelta, span, turnSignal);
       if (turnTimer) clearTimeout(turnTimer);
+      this._ruleOnly = 0;
       const respMock = isMockResponse(this.mock, routeKind, result.model);
       this.trace?.end(span, {
         finishReason: result.finishReason,
@@ -264,7 +265,7 @@ export class LlmClient {
       // A site-funded route that fails must not cost the visitor an answer: the page's own
       // rule-based brief needs no provider at all, so fall back to it and say so in the trace.
       if (this.publisherFunded) {
-        if (/timed out/i.test(String(err && err.message || err))) this._timedOutFor = userCount;
+        if (/timed out/i.test(String(err && err.message || err))) this._ruleOnly = 1;
         const ruled = ruleBasedAnswer(messages, tools || []);
         if (ruled && ruled.toolCalls && ruled.toolCalls.length) {
           // Nothing has been read yet: hand back the rule-based tool call so the next turn
