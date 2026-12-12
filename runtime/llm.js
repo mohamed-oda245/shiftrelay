@@ -171,6 +171,11 @@ export class LlmClient {
       body.tool_choice = "auto";
     }
 
+    // A judge must never watch a spinner that does not end: cap the whole turn, then let the
+    // publisher-funded fallback below answer from the page's own rules and say so.
+    const turnCtl = this.publisherFunded ? new AbortController() : null;
+    const turnTimer = turnCtl ? setTimeout(() => turnCtl.abort(new Error("turn timed out after 25s")), 25000) : null;
+    const turnSignal = turnCtl ? turnCtl.signal : signal;
     try {
       if (this.baseUrl === "browser://mock") {
         signal?.throwIfAborted?.();
@@ -202,7 +207,7 @@ export class LlmClient {
         method: "POST",
         headers,
         body: JSON.stringify(body),
-        signal,
+        signal: turnSignal,
       });
       if (!resp.ok) {
         const txt = await resp.text().catch(() => "");
@@ -224,7 +229,8 @@ export class LlmClient {
       }
 
       const routeKind = resp.headers.get("X-Nsdeploy-LLM-Route") || "";
-      const result = await this._readSse(resp, onContentDelta, span, signal);
+      const result = await this._readSse(resp, onContentDelta, span, turnSignal);
+      if (turnTimer) clearTimeout(turnTimer);
       const respMock = isMockResponse(this.mock, routeKind, result.model);
       this.trace?.end(span, {
         finishReason: result.finishReason,
@@ -238,6 +244,7 @@ export class LlmClient {
       });
       return result;
     } catch (err) {
+      if (turnTimer) clearTimeout(turnTimer);
       // A site-funded route that fails must not cost the visitor an answer: the page's own
       // rule-based brief needs no provider at all, so fall back to it and say so in the trace.
       if (this.publisherFunded) {
