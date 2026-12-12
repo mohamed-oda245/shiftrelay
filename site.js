@@ -4,7 +4,9 @@ try {
   const booted = await boot('#agent-app', { originUrl: new URL('./', import.meta.url).href, sandboxWorkerUrl: new URL('runtime/sandbox-worker.js', import.meta.url).href });
   const engine = booted.engine;
   window.shiftRelayEngine = engine;
-  status.textContent = 'Assistant ready. Add your own model key in settings to chat.';
+  status.textContent = engine.localModel
+    ? 'Assistant ready. It runs a model in this browser, with no key: open AI model settings to start it, or to use your own provider key instead.'
+    : 'Assistant ready. Add your own model key in settings to chat.';
 } catch (error) {
   status.textContent = 'Assistant could not load. The deterministic demo page still works.';
   console.error(error);
