@@ -554,7 +554,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         if (badge) {
           if (ev.routeKind === "browser-rules") {
             badge.className = "ns-llmbadge pending";
-            badge.textContent = "● rule-based answer · no model";
+            badge.textContent = "● rules built the buckets and wrote this · no model";
             badge.title = "This answer came from the site's own rules and its brief action. No language model ran.";
           } else if (ev.status === "error") {
             if (engine.localLLM && localRouter.state !== "ready" && localRouter.state !== "builtin") {
@@ -582,7 +582,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
             // Keep the violation visible; a later successful call must not hide it.
           } else if (ev.verifiedReal || ev.respModel) {
             badge.className = "ns-llmbadge real";
-            badge.textContent = `● real LLM (${ev.respModel || ev.model})`;
+            badge.textContent = `● real LLM (${ev.respModel || ev.model}) wrote the prose · buckets built by the page's rules`;
             badge.title = `Verified response from ${ev.respModel || ev.model}.`;
           } else if (ev.phase === "end") {
             badge.className = "ns-llmbadge real";
@@ -1947,4 +1947,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
+              }
