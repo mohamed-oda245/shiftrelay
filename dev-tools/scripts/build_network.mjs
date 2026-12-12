@@ -770,6 +770,11 @@ class NetworkBuilder {
     this.bridgeModule = await NetworkBuilder.fileExists(path.join(folder, NetworkBuilder.BRIDGE_MODULE));
     if (this.bridgeModule) {
       actions.module = `./${NetworkBuilder.BRIDGE_MODULE}`;
+      // The origins a bridge action accepts are declared once, in the bridge module's
+      // CALLERS list. Copy them here so the published manifest names the same callers.
+      const modulePath = path.join(folder, NetworkBuilder.BRIDGE_MODULE);
+      const callers = NetworkBuilder.callerOrigins((await readFile(modulePath, "utf8")).replace(/\r\n/g, "\n"));
+      if (callers.length) actions.callerOrigins = callers;
     }
     const bridgeManifest = {
       networks: [
@@ -781,6 +786,22 @@ class NetworkBuilder {
     };
     this.outputs.set(path.join(folder, "action-bridge.html"), page);
     this.outputs.set(path.join(folder, "agent-manifest.json"), `${JSON.stringify(bridgeManifest, null, 2)}\n`);
+  }
+
+  /**
+   * Read the caller origins a bridge module declares.
+   *
+   * The module lists them once, as `const CALLERS = ['https://a', 'https://b'];`, and
+   * hands the list to each action's callerOrigins. Reading the same list here keeps
+   * bridge/agent-manifest.json and the bridge module naming the same callers.
+   *
+   * :param source: The bridge module's text.
+   * :return: The origins, in the order written, or an empty list when it declares none.
+   */
+  static callerOrigins(source) {
+    const match = /CALLERS\s*=\s*\[([^\]]*)\]/.exec(String(source || ""));
+    if (!match) return [];
+    return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map((found) => found[1]);
   }
 
   /**
