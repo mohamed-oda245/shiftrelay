@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a7d63'/%3E%3Ctext x='16' y='23' font-size='19' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
 <title>ShiftRelay | Shift handover briefs</title>
-  <meta name="description" content="ShiftRelay shows an anonymous snapshot of public Jira projects and four rule-based handover buckets, plus two clearly labelled fictional demo boards.">
+  <meta name="description" content="ShiftRelay shows an anonymous snapshot of public Jira projects and four rule-based handover groups, plus two clearly labelled fictional demo boards.">
 <style>
   :root {
     --ink: #0f1720; --muted: #5b6875; --line: #e3e8ee; --bg: #f6f8fa; --card: #fff;
@@ -28,6 +28,8 @@
   .wrap { margin-top:18px; border-top:1px solid #d7dbd2; }
   .console-count-empty { display:none; }
   .snapshot-counts { display:flex; flex-wrap:wrap; gap:24px; margin-bottom:8px; }
+  .snapshot-subject { margin:0 0 10px; font:14px system-ui,sans-serif; color:var(--ink); }
+  .signpost { margin:12px 0 0; font:13px system-ui,sans-serif; color:var(--muted); }
   .snapshot-stat { display:flex; align-items:baseline; gap:8px; }
   .snapshot-stat strong { font:600 32px/1 Georgia,serif; color:#183b32; }
   .snapshot-stat span { font:12px system-ui,sans-serif; color:var(--muted); }
@@ -194,16 +196,18 @@
       <span class="peer-note">Another website can ask this same agent for the brief. It shows you the request for approval first; approving allows one read-only request, and declining sends nothing.</span>
     </div>
   </div>
+  <p class="signpost">Two things to try: the handover brief below, and the peer demo beside it where another website's agent answers here.</p>
   <div class="pills">
     <span class="pill mcp">Open Agentic Web, read-only peer tool</span>
   </div>
   <section class="snapshot" aria-label="Public Jira snapshot">
+    <p class="snapshot-subject">From 43 in-progress issues in two public Atlassian projects.</p>
     <div class="snapshot-counts">
       <div class="snapshot-stat"><strong>36</strong><span>stale, at least 48 hours</span></div>
       <div class="snapshot-stat"><strong>10</strong><span>unassigned</span></div>
       <div class="snapshot-stat"><strong>13</strong><span>untouched for over a year</span></div>
     </div>
-    <p class="snapshot-note">43 read, 40 kept, 3 match no rule. Of the 40 kept: 36 stale, 10 unassigned, 13 untouched. The three overlap, so they do not add up to 40.</p>
+    <p class="snapshot-note">Read 43 issues. 40 matched a rule. 3 matched none, so they are not shown. Of the 40: 36 stale, 10 unassigned, 13 untouched. The three overlap, so they do not add up to 40.</p>
     <details class="how-it-works"><summary>Where these numbers come from</summary>
       <p class="snapshot-line">On jira.atlassian.com (public, anonymous, no login): <a href="https://jira.atlassian.com/rest/api/2/search?jql=project%20%3D%20JRASERVER%20AND%20status%20%3D%20%22In%20Progress%22%20AND%20updated%20%3C%3D%20-2d%20ORDER%20BY%20updated%20ASC&amp;maxResults=100&amp;fields=key%2Csummary%2Cassignee%2Cupdated%2Cpriority%2Cstatus%2Cduedate"><code>project = JRASERVER AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code></a><br><a href="https://jira.atlassian.com/rest/api/2/search?jql=project%20%3D%20CONF%20AND%20status%20%3D%20%22In%20Progress%22%20AND%20updated%20%3C%3D%20-2d%20ORDER%20BY%20updated%20ASC&amp;maxResults=100&amp;fields=key%2Csummary%2Cassignee%2Cupdated%2Cpriority%2Cstatus%2Cduedate"><code>project = CONF AND status = "In Progress" AND updated &lt;= -2d ORDER BY updated ASC</code></a></p>
       <p class="snapshot-line">Also read, same public endpoint, one query each: <a href="https://jira.atlassian.com/rest/api/2/search?jql=project%20in%20(JRASERVER%2CCONF)%20AND%20resolution%20%3D%20Unresolved%20AND%20assignee%20is%20EMPTY%20AND%20priority%20in%20(Highest%2CHigh)&amp;maxResults=100&amp;fields=key%2Csummary%2Cassignee%2Cupdated%2Cpriority%2Cstatus"><code>project in (JRASERVER,CONF) AND resolution = Unresolved AND assignee is EMPTY AND priority in (Highest,High)</code> — 5 issues, all 5 new to the 43, 2 of them surfaced at risk</a><a href="https://jira.atlassian.com/rest/api/2/search?jql=project%20in%20%28JRASERVER%2CCONF%29%20AND%20resolution%20%3D%20Unresolved%20AND%20updated%20%3E%3D%20%222026-12-11%2017%3A34%22%20AND%20updated%20%3C%3D%20%222026-12-12%2001%3A34%22&amp;maxResults=100&amp;fields=key%2Csummary%2Cassignee%2Cupdated%2Cpriority%2Cstatus"><code>project in (JRASERVER,CONF) AND resolution = Unresolved AND updated >= &quot;2026-12-11 17:34&quot; AND updated <= &quot;2026-12-12 01:34&quot;</code> — 2 issues, both new to the 43, both surfaced as changed: a closed window, 11 Dec 17:34 to 12 Dec 01:34 UTC (03:34 Cairo), so the link still returns exactly these 2</a></p>
@@ -223,8 +227,8 @@
       <button data-action="delta" id="delta-btn">What changed since the last handover</button>
     </div>
     <p class="board-desc" id="board-desc"></p>
-    <p class="board-desc"><span class="pill sample" id="sample-pill">Real anonymous Jira snapshot, taken 12 Dec 2026</span> <span id="board-note">Counts are generated from the real snapshot; each card names its rule and reason, and its key opens the real issue.</span></p>
-    <details class="how-it-works"><summary>What each bucket means</summary><p><b>Needs action now:</b> stale in-progress work or high-priority work left untouched past a shift. <b>Waiting:</b> blocked or awaiting another person's response. <b>At risk:</b> due soon, unassigned critical work or long-stalled work. <b>Changed:</b> updated within the eight-hour demo handover window. Each issue appears once, with its rule and reason shown.</p></details>
+    <p class="board-desc"><span class="pill sample" id="sample-pill">Real anonymous Jira snapshot, taken 12 Dec 2026</span> <span id="board-note">Each item shows which rule put it there, why, and its Jira key, which opens the real issue.</span></p>
+    <details class="how-it-works"><summary>What each group means</summary><p><b>Needs action now:</b> stale in-progress work or high-priority work left untouched past one shift (8 hours here). <b>Waiting:</b> blocked or awaiting another person's response. <b>At risk:</b> due soon, unassigned critical work or long-stalled work. <b>Changed:</b> updated within the eight-hour demo handover window. Each issue appears once, with the rule that put it there and the reason.</p></details>
     <p class="board-desc" id="delta-sub"></p>
     <div id="delta-list"></div>
     <div class="cols" id="cols"></div>
@@ -233,7 +237,8 @@
   <aside class="peer-col">
     <section class="peer-run" aria-label="Run a peer's network in this browser">
         <h2 class="snapshot-separation">Run a peer's network here <span>Their network file, their agent, this tab</span></h2>
-        <p class="snapshot-note">The other direction from the caller demo: instead of another site calling us, this page reads one published peer's named network from that peer's own origin, checks it here, and runs its front agent in this browser. This peer's policy allows local actions only, so their answer is assembled here and their final wording step is skipped. It is a separate demonstration, and the handover brief above never depends on it, so a peer outage cannot break this page.</p>
+        <p class="snapshot-note"><b>Load another website's agent and let it answer on this page.</b> You approve what it reads before anything happens.</p>
+    <p class="snapshot-note">This page reads one published peer's named network from that peer's own origin, checks it here, and runs its front agent in this browser. Their policy lets other sites run their agent but not call their server, so the answer is built here and their last step is skipped. That is by design. The handover brief above never depends on it, so a peer outage cannot break this page.</p>
         <p class="snapshot-note" id="peer-terms"></p>
         <p><button id="peer-load" class="primary">Load the peer's network</button></p>
         <p id="peer-status" role="status">Nothing loaded yet.</p>
@@ -258,7 +263,7 @@
 </details>
 
 <footer>
-  <span class="source-credit">ShiftRelay adapts the MIT-licensed <a href="https://github.com/mohamed-oda245/shiftbrief">Shiftbrief source project</a>, retaining its attribution and license. This demo is separate from the source's MCP server and is not a hosted MCP endpoint.</span>
+  <span class="source-credit">ShiftRelay adapts the MIT-licensed <a href="https://github.com/mohamed-oda245/shiftbrief">Shiftbrief source project</a>, retaining its attribution and license. This demo is separate from the source's MCP server.</span>
 </footer>
 
 <link rel="stylesheet" href="./assistant.css">
@@ -267,18 +272,18 @@ const peerLink=document.querySelector(".peer-link");if(peerLink)peerLink.href="h
 <script type="module" src="./app.js"></script>
 <script type="module" src="./site.js"></script>
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-  <h2 id="assistant-heading">Ask ShiftRelay about the selected demo board</h2>
+  <h2 id="assistant-heading">Ask ShiftRelay about the selected board</h2>
   <p>Ask what needs action, what is waiting, what is at risk, or what changed this shift.</p>
-  <p class="assistant-note">The site's model writes the answer, the page's own rules answer whenever it cannot, and the badge above the chat says which one did; add your own key in settings to use your provider instead.</p>
+  <p class="assistant-note">If the model is unavailable, the same rules that built the brief write the answer, and the label above the chat says which one answered.</p>
   <label class="model-switch" for="site-model"><input type="checkbox" id="site-model" checked> Use the site's model for free-form answers</label>
   <p class="model-switch-note" id="site-model-note">On: the site's model writes the answer, and if it cannot, the page's own rules answer and the badge says so. Off: the page's own rules answer every question and nothing is sent to a model.</p>
   <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
 </section>
 
-<dialog id="peer-consent">
+<dialog id="peer-consent" style="max-width:min(560px,calc(100vw - 32px));overflow-x:hidden">
   <h2>Load a peer's network here?</h2>
   <p>This reads two files and their read action script from the peer's origin, and runs their front agent in this tab. No model is called and nothing about you is sent.</p>
-  <pre id="peer-preview" style="white-space:pre-wrap;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace"></pre>
+  <pre id="peer-preview" style="white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-width:100%;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace"></pre>
   <button id="peer-allow" class="primary">Allow once</button> <button id="peer-decline">Cancel</button>
 </dialog>
 <script type="module">import { initPeerRun } from "./peer-run.js"; initPeerRun();</script>
