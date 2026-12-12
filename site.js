@@ -7,8 +7,15 @@ try {
   // The site's model is on by default: the page demonstrates the published router and model.
   // The switch turns it off, and the page's own rules answer everything from then on.
   const siteModelBox = document.querySelector('#site-model');
+  // engine.top is {manifest, base} until the network loads, and the llm is created with it.
+  // Writing to engine.top.llm before that point silently did nothing, so a fresh load kept
+  // rulesOnly true while the badge said the site's model was on. Load the network first.
+  if (typeof engine.loadTop === 'function' && !(engine.top && engine.top.llm)) {
+    try { await engine.loadTop(); } catch { /* the turn will retry and report */ }
+  }
   const setSiteModel = (on) => {
-    if (engine.top && engine.top.llm) engine.top.llm.rulesOnly = !on;
+    const llms = [engine.top && engine.top.llm, engine.llm, engine.router].filter((l) => l && typeof l === 'object');
+    for (const llm of llms) llm.rulesOnly = !on;
     if (siteModelBox) siteModelBox.checked = !!on;
     document.dispatchEvent(new CustomEvent('shiftrelay:site-model', { detail: { on: !!on } }));
     if (status) {
