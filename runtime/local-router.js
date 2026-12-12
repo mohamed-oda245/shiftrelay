@@ -228,9 +228,10 @@ export function ruleBasedAnswer(messages = [], tools = []) {
       : /release|4\.2/i.test(request) ? "release-4-2"
         : /(jira|snapshot|atlassian)/i.test(request) ? "jira-snapshot"
           : (selected || "jira-snapshot");
+    // One read for the whole answer: ask for the full brief, never a single bucket, so the
+    // three sections the question did not name carry their real counts instead of zeros.
+    // The renderer opens the bucket the question names and collapses the others.
     const args = { board };
-    const bucket = bucketFromQuestion(request);
-    if (bucket) args.bucket = bucket;
     return { content: "", toolCalls: [{ id: "call_rules_brief", type: "function", function: { name: brief.name, arguments: JSON.stringify(args) } }], finishReason: "tool_calls", usage: null, model: RULE_MODEL };
   };
   if (!toolResults.length) {
