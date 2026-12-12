@@ -255,7 +255,7 @@ export function formatBriefAnswer(toolResults) {
       }
       if (items.length > 12) lines.push(`- …and ${items.length - 12} more in this section.`);
     }
-    lines.push("", "_Rule-based brief from this site's own data. No model ran for this answer._");
+    lines.push("", "_Answered from this site's own rules and board data; no language model was used for this answer._");
     return lines.join("\n");
   }
   // A delegated agent answers in words: that answer is the brief, so pass it on as it is.
