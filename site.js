@@ -4,8 +4,8 @@ try {
   const booted = await boot('#agent-app', { originUrl: new URL('./', import.meta.url).href, sandboxWorkerUrl: new URL('runtime/sandbox-worker.js', import.meta.url).href });
   const engine = booted.engine;
   window.shiftRelayEngine = engine;
-  // The site's model is on by default: the page demonstrates the published router and model.
-  // The switch turns it off, and the page's own rules answer everything from then on.
+  // The site's model is off by default: the page's own rules answer first, and the switch
+  // turns the model on for open questions.
   const siteModelBox = document.querySelector('#site-model');
   const setSiteModel = (on) => {
     if (engine.top && engine.top.llm) engine.top.llm.rulesOnly = !on;
@@ -18,9 +18,9 @@ try {
     }
   };
   if (siteModelBox) siteModelBox.addEventListener('change', () => setSiteModel(siteModelBox.checked));
-  // On by default: the published router and model are what the entry demonstrates. The
-  // switch turns it off, and the rules answer everything from then on.
-  setSiteModel(true);
+  // Off by default: the rules answer every question, and the switch turns the site's model
+  // on for open questions.
+  setSiteModel(false);
   if (!engine.publisherFundedLLM && status) {
     status.textContent = engine.localModel
       ? 'It runs a model in this browser, with no key: open AI model settings to start it, or to use your own provider key instead.'
