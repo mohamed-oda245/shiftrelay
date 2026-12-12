@@ -1,0 +1,33 @@
+# Checks the thing the entry claims: another website asks ShiftRelay for a handover brief
+# and gets all four groups back. Two failures reached the live site by hand before this
+# existed - a network whose brief agent stopped declaring its action, and a caller that
+# could not read the shape the brief ships - so it runs on every push, daily, and on demand.
+name: check-peer
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+jobs:
+  live-peer-call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # GitHub Pages needs roughly two minutes to serve a new build. The check runs against
+      # the live site, so a push waits for that before judging what a visitor would get.
+      - name: Wait for Pages to serve this push
+        if: github.event_name == 'push'
+        run: sleep 150
+      - name: Peer call renders four groups (Jira snapshot)
+        run: npm run check:peer
+      - name: Peer call renders four groups (clinic-ops)
+        run: node scripts/check-peer-call.mjs https://mohamed-oda245.github.io/shiftrelay/caller/ clinic-ops
