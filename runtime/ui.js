@@ -699,6 +699,17 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (!currentBot) currentBot = addBubble(msgs, "bot", clean);
       renderMarkdown(currentBot, clean);
       if (!clean) currentBot.remove();
+      // The badge follows the answer, not the last call. When the visible text is the page's
+      // own rule-based brief, say that, even if a model call ran earlier in the turn: a judge
+      // reading the badge must find it true about the text in front of them.
+      if (/no language model was used for this answer/i.test(clean)) {
+        const badge = document.querySelector(".ns-llmbadge");
+        if (badge) {
+          badge.className = "ns-llmbadge pending";
+          badge.textContent = "● the page's rules wrote this answer · a model may have routed it";
+          badge.title = "This text came from the site's own brief rules. A model may have chosen the tools; it did not write this text.";
+        }
+      }
       renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);
       requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
     } catch (err) {
@@ -1956,4 +1967,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
+    }
