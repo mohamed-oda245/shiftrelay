@@ -434,7 +434,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           ? `<div class="ns-llmbadge pending" title="No model has answered yet. With no key this page answers from its own rule-based brief; Chrome's built-in model is used when the browser has one.">● no model yet · rule-based answers</div>`
         : needsByok
           ? `<div class="ns-llmbadge error" title="${escapeHtml(setupMessage)}">API key required</div>`
-        : `<div class="ns-llmbadge pending" title="Configured router: ${escapeHtml(engine.top?.llm?.baseUrl || "")}. It will be verified by the first response.">LLM configured — awaiting verification</div>`}
+        : `<div class="ns-llmbadge pending" title="No question has been asked yet, so no model has run. The page's own rules build the buckets and answer questions they can answer alone; the site's server model is used only for the prose of a question the rules cannot answer.">● rules answer first · no model yet</div>`}
       <div class="ns-breadcrumb" id="ns-breadcrumb">${escapeHtml(location.host)}</div>
       <button class="ns-devtoggle" id="ns-devtoggle" title="Show the technical execution trace">⚙ Developer</button>
     </div>`;
