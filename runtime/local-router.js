@@ -301,8 +301,21 @@ export function formatBriefAnswer(toolResults, request = "") {
     return lines.join("\n");
   }
   // A delegated agent answers in words: that answer is the brief, so pass it on as it is.
+  // The runtime wraps an agent's answer in a CRUSE envelope - {"cruse":1,"text":"..."} - so
+  // unwrap that first; otherwise a wrapped brief reads as "no brief" and the visitor is told
+  // the board could not be read even though the brief agent just read it.
   const texts = toolResults.map((m) => String(m.content || "").trim()).filter(Boolean);
-  const prose = texts.filter((text) => !/^[[{]/.test(text)).pop();
+  const unwrap = (text) => {
+    if (!/^[[{]/.test(text)) return text;
+    try {
+      const parsed = JSON.parse(text);
+      const inner = parsed?.cruse === 1 ? parsed.text
+        : parsed?.result?.cruse === 1 ? parsed.result.text
+          : typeof parsed?.text === "string" ? parsed.text : "";
+      return typeof inner === "string" ? inner : "";
+    } catch { return ""; }
+  };
+  const prose = texts.map(unwrap).filter(Boolean).pop();
   if (prose && prose.length > 40) return prose;
   const declined = toolResults.some((m) => /declined/i.test(String(m.content || "")));
   const fallback = declined
