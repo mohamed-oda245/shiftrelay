@@ -161,7 +161,7 @@ function renderMeasured(brief) {
   const option = $('#board') && $('#board').selectedOptions[0];
   const read = option ? Number((option.textContent.match(/\((\d+) issues\)/) || [])[1]) : NaN;
   const counted = Number.isFinite(read)
-    ? `Read ${read} real unresolved issues from the two public projects; these rules kept ${items.length} and put them in the four buckets below.`
+    ? `Read ${read} real in-progress issues from the two public projects; these rules kept ${items.length} and put them in the four buckets below.`
     : `These rules kept ${items.length} real issues.`;
   desc.textContent = `${base} ${counted} ${overWeek} of the ${items.length} have had no update for more than a week, and the longest silence is ${longest} days.`;
 }
@@ -192,9 +192,7 @@ async function init() {
   boardId = boards[0].id;
   updateHeading();
   $('#board-desc').textContent = boards[0].description;
-  $('#sample-pill').textContent = boards[0] && boards[0].id === 'jira-snapshot'
-    ? 'Real anonymous Jira snapshot · demo boards in the dropdown'
-    : `Fictional seeded sample data · ${boards.length} boards`;
+    updateCaption();
   // The brief is what the Generate brief button is for, so the page starts with the board
   // chosen and nothing rendered. Pressing the button is the one way the brief appears.
   $('#cols').textContent = '';
@@ -209,9 +207,24 @@ function updateHeading() {
   heading.textContent = `Ask ShiftRelay about ${name}`;
 }
 
+// The sentence under the board follows the board: real data and demo data must not be
+// described with the same words.
+function updateCaption() {
+  const pill = $('#sample-pill');
+  const note = document.querySelector('#board-note');
+  const real = boardId === 'jira-snapshot';
+  if (pill) pill.textContent = real ? 'Real anonymous Jira snapshot' : 'Fictional seeded sample data';
+  if (note) {
+    note.textContent = real
+      ? 'Counts are generated from the real snapshot; each card names its rule and reason, and its key opens the real issue.'
+      : 'Counts are generated from this fictional demo board; each card shows its reason.';
+  }
+}
+
 $('#board').addEventListener('change', (e) => {
   boardId = e.target.value;
   updateHeading();
+  updateCaption();
   const opt = e.target.selectedOptions[0];
   $('#board-desc').textContent = opt ? opt.textContent.replace(/\s*\(\d+ issues\)$/, '') : '';
   generate();
