@@ -299,7 +299,11 @@ export function formatBriefAnswer(toolResults, request = "") {
       const items = Array.isArray(brief.items) ? brief.items : [];
       const total = typeof brief.count === "number" ? brief.count : items.length;
       const name = brief.board && brief.board.name ? brief.board.name : (typeof brief.board === "string" ? brief.board : "Board");
-      const lines = [`**${name}** · ${total} items surfaced`, "", `**${label} (${total})**`];
+      // The count is this bucket, not the board: say both so the headline cannot be read as
+      // the board total (36 needs action of 40 on the Jira snapshot).
+      const short = { needs_action: "need action", waiting_on: "waiting on others", at_risk: "at risk", changed: "changed" }[brief.bucket] || brief.bucket;
+      const boardTotal = typeof brief.total === "number" ? brief.total : total;
+      const lines = [`**${name}** · ${total} ${short} of ${boardTotal}`, "", `**${label} (${total})**`];
       if (!items.length) lines.push("Nothing here this shift.");
       for (const item of items) {
         const link = item.url && /^https?:/.test(item.url) ? ` [${item.key}](${item.url})` : ` ${item.key}`;
