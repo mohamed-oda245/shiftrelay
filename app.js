@@ -146,6 +146,10 @@ function renderDelta(delta) {
   for (const kind of ['new', 'moved', 'closed', 'reassigned', 'commented']) {
     for (const item of delta[kind] || []) {
       const row = rows.get(item.key) || { key: item.key, summary: item.summary, labels: [], comment: '' };
+      // An issue new to this read cannot also have moved between handovers: it was not
+      // here last time. Say the one label that is true.
+      if (kind === 'moved' && row.labels.includes('new')) continue;
+      if (kind === 'new') row.labels = row.labels.filter((l) => l !== 'moved');
       if (!row.labels.includes(DELTA_LABELS[kind])) row.labels.push(DELTA_LABELS[kind]);
       if (kind === 'commented') row.comment = `${item.author}: ${item.body}`;
       rows.set(item.key, row);
