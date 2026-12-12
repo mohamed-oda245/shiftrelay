@@ -487,7 +487,7 @@ export function initPeerRun(doc = document) {
       `Their named network: resolved from that manifest and read from the same origin\n` +
       `Their read: ${peer.action ? peer.action.module : "none declared"}\n` +
       `What happens: this page reads those files, checks the network here, and runs their front agent's first step (their own read action) in this tab, so you keep the answer it returns.\n` +
-      `Where their script runs: in a sandboxed frame, not in this page. That frame is a separate origin, so it cannot read this page or what your browser keeps for it, and the only thing that comes back is the answer it returns. It is still a third party's code running in your browser, so only load a peer you trust.\n` +
+      `Where their script runs: in a sandboxed frame, not in this page. That frame is a separate origin, so it cannot read this page or what your browser keeps for it, and the only thing that comes back is the answer it returns. It can still make its own network requests from inside that frame, so only load a peer you trust.\n` +
       `What this page does not do: no model is called, and nothing about you is sent to their server beyond those three file reads.`;
     modal.showModal();
   });
