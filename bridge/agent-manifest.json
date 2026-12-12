@@ -6,6 +6,9 @@
   ],
   "actions": {
     "version": 1,
-    "module": "./bridge-actions.js"
+    "module": "./bridge-actions.js",
+    "callerOrigins": [
+      "https://raw.githack.com"
+    ]
   }
 }
