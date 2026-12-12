@@ -8,7 +8,8 @@
     "version": 1,
     "module": "./bridge-actions.js",
     "callerOrigins": [
-      "https://raw.githack.com"
+      "https://shiftrelay-seven.vercel.app",
+      "https://mohamed-oda245.github.io"
     ]
   }
 }
