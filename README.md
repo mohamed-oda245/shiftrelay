@@ -14,13 +14,13 @@ ShiftRelay is an Open Agentic Web prototype for shift handovers. It adapts the M
 
 A shift handover often leaves the next person with a board but not the reason work is blocked, stale or urgent. ShiftRelay turns a board snapshot into four buckets, with a named rule and plain reason on each surfaced item. A separate caller website can request the same brief through a peer call that asks the visitor before contacting ShiftRelay.
 
-This competition demo is not a measured customer deployment and makes no time-saving or outcome claim. The default board is a real anonymous snapshot of public Jira issues; the other two boards are clearly labelled fictional demo data. The board brief itself needs no model: it is rule-based and renders in the page. The on-page assistant answers every question from the page's own rules by default, with no model and no provider call. A visitor can switch on the site's model for free-form answers, and the site pays for that call; if it cannot answer, the rules answer and the badge says so. Visitors may add their own provider key instead; it stays in their browser and is sent only to their selected provider.
+This competition demo is not a measured customer deployment and makes no time-saving or outcome claim. The default board is a real anonymous snapshot of public Jira issues; the other two boards are clearly labelled fictional demo data. The board brief itself needs no model: it is rule-based and renders in the page. The on-page assistant answers with the site's model by default, and the page's own rules answer whenever the model cannot; the badge above the chat says which one did. A visitor can switch the model off, and then the rules answer every question with no provider call at all. Visitors may add their own provider key instead; it stays in their browser and is sent only to their selected provider.
 
 ## Try the demo
 
 1. Open the ShiftRelay page, choose `clinic-ops` or `release-4-2`, then select **Generate brief**.
 2. Read the count summary and the reason on each card. The page also shows the changes recorded in the seeded demo since its prior handover.
-3. Ask the on-page assistant about a board. The page's own rules answer every question, with no model involved, and the badge above the chat says so. Switch on **Use the site's model for free-form answers** above the chat if you want the site's model to write the answer.
+3. Ask the on-page assistant about a board. The site's model writes the answer, and the badge above the chat says which path answered. Switch **Use the site's model for free-form answers** off if you want the page's own rules to answer every question instead.
 4. Open the separate caller page and ask: “What needs action now on clinic-ops?” Review the consent card. **Allow** runs the peer query; **Decline** sends no request and returns no board data.
 
 For a live project, this entry is not ready to connect: the source adapter has not been exercised against Jira. Do not put real patient or customer information into this prototype.
