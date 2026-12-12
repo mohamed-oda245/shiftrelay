@@ -596,7 +596,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           if (ev.routeKind === "browser-rules") {
             lastModelRun = ev.fallback ? "fellback" : "rules";
             badge.className = "ns-llmbadge pending";
-            badge.textContent = "● rules built the buckets and wrote this · no model";
+            badge.textContent = "● rules built the groups and wrote this · no model";
             badge.title = "This answer came from the site's own rules and its brief action. No language model ran.";
           } else if (ev.status === "error") {
             if (engine.localLLM && localRouter.state !== "ready" && localRouter.state !== "builtin") {
@@ -625,7 +625,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           } else if (ev.verifiedReal || ev.respModel) {
             lastModelRun = "real";
             badge.className = "ns-llmbadge real";
-            badge.textContent = `● real LLM (${ev.respModel || ev.model}) wrote the prose · buckets built by the page's rules`;
+            badge.textContent = `● real LLM (${ev.respModel || ev.model}) wrote the prose · groups built by the page's rules`;
             badge.title = `Verified response from ${ev.respModel || ev.model}.`;
           } else if (ev.phase === "end") {
             badge.className = "ns-llmbadge real";

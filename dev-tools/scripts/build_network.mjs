@@ -683,7 +683,10 @@ class NetworkBuilder {
       this.errors.push("Manifest: deployment.mode must be \"static\".");
     }
     const router = manifest.llm_router || {};
-    if (!router.byok_router) {
+    // Required only when the entry actually offers BYOK. An entry that declares
+    // deployment.direct_byok: false asks for no visitor key, so it has no router to name,
+    // and demanding one would force a host the entry does not use into the submission.
+    if ((manifest.deployment || {}).direct_byok !== false && !router.byok_router) {
       this.errors.push("Manifest: llm_router.byok_router is required for BYOK.");
     }
     if (router.publisher_funded === true && router.mock !== true) {
