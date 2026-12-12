@@ -434,7 +434,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           ? `<div class="ns-llmbadge pending" title="No model has answered yet. With no key this page answers from its own rule-based brief; Chrome's built-in model is used when the browser has one.">● no model yet · rule-based answers</div>`
         : needsByok
           ? `<div class="ns-llmbadge error" title="${escapeHtml(setupMessage)}">API key required</div>`
-        : `<div class="ns-llmbadge pending" title="No question has been asked yet, so no model has run. The page's own rules build the buckets and answer questions they can answer alone; the site's server model is used only for the prose of a question the rules cannot answer.">● rules answer first · no model yet</div>`}
+        : `<div class="ns-llmbadge pending" title="The page's own rules answer every question, and no model runs until you switch the site's model on above the chat.">● rules answer · site model off</div>`}
       <div class="ns-breadcrumb" id="ns-breadcrumb">${escapeHtml(location.host)}</div>
       <button class="ns-devtoggle" id="ns-devtoggle" title="Show the technical execution trace">⚙ Developer</button>
     </div>`;
@@ -529,6 +529,34 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   const countEl = root.querySelector("#ns-count");
   const breadcrumb = root.querySelector("#ns-breadcrumb");
 
+  // The badge says what actually answered. The page's own rules answer every question
+  // until the visitor switches the site's model on, so these are the four states it can
+  // be in: model off, model on and nothing asked, rules wrote this, model fell back.
+  const siteModelOn = () => !!(engine.top && engine.top.llm && engine.top.llm.rulesOnly === false);
+  let lastModelRun = "none"; // "real" | "rules" | "fellback"
+  const paintBadge = (state) => {
+    const b = root.querySelector(".ns-llmbadge");
+    if (!b) return;
+    if (state === "off") {
+      b.className = "ns-llmbadge pending";
+      b.textContent = "● rules answer · site model off";
+      b.title = "The page's own rules answer every question, and no model runs until you switch the site's model on above the chat.";
+    } else if (state === "on-idle") {
+      b.className = "ns-llmbadge pending";
+      b.textContent = "● site model on · nothing asked yet";
+      b.title = "The site's model is switched on, but no question has been asked, so no model has run.";
+    } else if (state === "rules") {
+      b.className = "ns-llmbadge pending";
+      b.textContent = "● the page's rules wrote this answer · no model";
+      b.title = "This answer came from the site's own rules and its brief action. No language model ran.";
+    } else if (state === "fellback") {
+      b.className = "ns-llmbadge pending";
+      b.textContent = "● the site's model did not answer · the rules answered";
+      b.title = "The site's model was switched on but did not answer this turn, so the page's own rules wrote the answer instead.";
+    }
+  };
+  document.addEventListener("shiftrelay:site-model", (e) => paintBadge(e.detail && e.detail.on ? "on-idle" : "off"));
+
   renderNodes(nodesEl, net, new Set());
 
   // --- trace rendering -------------------------------------------------------
@@ -553,6 +581,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         const badge = root.querySelector(".ns-llmbadge");
         if (badge) {
           if (ev.routeKind === "browser-rules") {
+            lastModelRun = ev.fallback ? "fellback" : "rules";
             badge.className = "ns-llmbadge pending";
             badge.textContent = "● rules built the buckets and wrote this · no model";
             badge.title = "This answer came from the site's own rules and its brief action. No language model ran.";
@@ -581,6 +610,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           } else if (routingViolation) {
             // Keep the violation visible; a later successful call must not hide it.
           } else if (ev.verifiedReal || ev.respModel) {
+            lastModelRun = "real";
             badge.className = "ns-llmbadge real";
             badge.textContent = `● real LLM (${ev.respModel || ev.model}) wrote the prose · buckets built by the page's rules`;
             badge.title = `Verified response from ${ev.respModel || ev.model}.`;
@@ -703,11 +733,17 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       // own rule-based brief, say that, even if a model call ran earlier in the turn: a judge
       // reading the badge must find it true about the text in front of them.
       if (/no language model was used for this answer/i.test(clean)) {
-        const badge = document.querySelector(".ns-llmbadge");
-        if (badge) {
-          badge.className = "ns-llmbadge pending";
-          badge.textContent = "● the page's rules wrote this answer · a model may have routed it";
-          badge.title = "This text came from the site's own brief rules. A model may have chosen the tools; it did not write this text.";
+        if (lastModelRun === "fellback") {
+          paintBadge("fellback");
+        } else if (!siteModelOn()) {
+          paintBadge("rules");
+        } else {
+          const badge = document.querySelector(".ns-llmbadge");
+          if (badge) {
+            badge.className = "ns-llmbadge pending";
+            badge.textContent = "● the page's rules wrote this answer · a model may have routed it";
+            badge.title = "This text came from the site's own brief rules. A model may have chosen the tools; it did not write this text.";
+          }
         }
       }
       renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);
