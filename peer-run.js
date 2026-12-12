@@ -132,7 +132,11 @@ export function runFrontAgentLocally(peer, loaded) {
   ];
   let answer;
   if (actions.length) {
-    trace.push(`its first step asks for ${actions[0]}, which their own page serves; this run stops at that step rather than calling them`);
+    trace.push(
+      peer.action
+        ? `its first step asks for ${actions[0]}, which their own page serves; this run performs that read here instead of stopping at it`
+        : `its first step asks for ${actions[0]}, which their own page serves; this run stops at that step rather than calling them`
+    );
     answer =
       `\u201c${agent.name}\u201d from ${peer.label} is loaded and running here. ` +
       `Its first step needs ${actions[0]}, which lives on ${peer.origin}, so this local run stops at that step. ` +
@@ -423,7 +427,7 @@ export function initPeerRun(doc = document) {
       const answer = peerAnswer(action, { peer });
       renderPeerAnswer(doc, answerHost, answer);
       status.textContent =
-        `Their front agent's read ran here for a ${answer.situation.group} ${answer.situation.activity}. ` +
+        `Their front agent's read ran here for a ${answer.situation.group} \u00b7 ${answer.situation.activity}. ` +
         `Below is what their own action returned; the handover brief above is unaffected.`;
     } catch (error) {
       fail(error && error.message ? error.message : String(error));
