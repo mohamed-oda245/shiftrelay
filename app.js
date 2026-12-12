@@ -222,7 +222,7 @@ function updateCaption() {
   const pill = $('#sample-pill');
   const note = document.querySelector('#board-note');
   const real = boardId === 'jira-snapshot';
-  if (pill) pill.textContent = real ? 'Real anonymous Jira snapshot' : 'Fictional seeded sample data';
+  if (pill) pill.textContent = real ? 'Real anonymous Jira snapshot, taken 12 Dec 2026' : 'Fictional demo board';
   if (note) {
     note.textContent = real
       ? 'Counts are generated from the real snapshot; each card names its rule and reason, and its key opens the real issue.'
