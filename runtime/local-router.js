@@ -265,7 +265,7 @@ export function formatBriefAnswer(toolResults) {
   const declined = toolResults.some((m) => /declined/i.test(String(m.content || "")));
   return declined
     ? "You declined the request to contact ShiftRelay. No peer request or board data was sent."
-    : "The brief tool returned nothing this page can read. Open Generate brief on the page itself for the four sections.";
+    : "I could not read that board just now. The brief on the page above is the source of truth: press Generate brief to see its four sections.";
 }
 
 /**
