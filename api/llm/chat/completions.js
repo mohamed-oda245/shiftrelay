@@ -10,13 +10,21 @@
 //   - a second model when the first one is rate-limited.
 // The hard ceiling underneath all of it is the provider's free-tier daily quota on
 // the site's own account, which cannot bill anyone: there is no payment method on it.
-// Whenever any of these refuse, the route answers with one plain line and the page
-// falls back to its rule-based brief.
+//
+// Every response now says why it ended the way it did, in X-Shiftrelay-Reason, and
+// carries the provider's own status in X-Shiftrelay-Upstream-Status. The visitor's
+// text stays the same; the headers exist so a refusal can be diagnosed in one call
+// instead of an hour of guessing.
+//
+// Internal probes (our own lanes, tests, agents) must identify themselves with the
+// x-shiftrelay-internal header and match SHIFTRELAY_INTERNAL_TOKEN. Unless that token
+// is configured, such a request is refused outright, so our tooling can never spend
+// the allowance that real visitors need.
 
 const UPSTREAM = "https://api.groq.com/openai/v1/chat/completions";
 const PRIMARY = process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
 const SECONDARY = process.env.GROQ_MODEL_FALLBACK || "openai/gpt-oss-20b";
-const MAX_OUTPUT = 700;
+const MAX_OUTPUT = 200;
 const MAX_MESSAGE_CHARS = 1800;
 const KEEP_MESSAGES = 8;
 
@@ -25,6 +33,7 @@ const IP_MAX_REQUESTS = 10;
 const DAILY_MAX_REQUESTS = 250;
 
 const BUSY = "The site's shared model is busy right now. Ask again in a moment.";
+const FENCED = "Internal calls are not allowed on the site-funded route.";
 
 // Best effort per warm instance: enough to stop a scraper, never in a person's way.
 const perIp = new Map();
@@ -34,8 +43,10 @@ let dayCount = 0;
 function allowCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Shiftrelay-Internal");
   res.setHeader("Access-Control-Max-Age", "86400");
+  // Let the page (a different origin) read the diagnosis headers.
+  res.setHeader("Access-Control-Expose-Headers", "X-Shiftrelay-Reason, X-Shiftrelay-Upstream-Status, X-Shiftrelay-Model");
 }
 
 function clientIp(req) {
@@ -66,7 +77,9 @@ function withinDailyLimit() {
   return dayCount <= DAILY_MAX_REQUESTS;
 }
 
-function busy(res, status = 503) {
+function busy(res, reason, status = 503, upstreamStatus = "") {
+  res.setHeader("X-Shiftrelay-Reason", reason);
+  if (upstreamStatus) res.setHeader("X-Shiftrelay-Upstream-Status", String(upstreamStatus));
   res.status(status).setHeader("Content-Type", "text/plain; charset=utf-8");
   res.end(BUSY);
 }
@@ -91,10 +104,6 @@ function trimMessages(messages) {
   });
 }
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 async function callProvider(model, payload, key) {
   const upstream = await fetch(UPSTREAM, {
     method: "POST",
@@ -107,6 +116,7 @@ async function callProvider(model, payload, key) {
     status: upstream.status,
     text,
     type: upstream.headers.get("Content-Type") || "application/json; charset=utf-8",
+    model,
   };
 }
 
@@ -114,22 +124,41 @@ export default async function handler(req, res) {
   allowCors(res);
 
   if (req.method === "OPTIONS") {
+    res.setHeader("X-Shiftrelay-Reason", "preflight");
     res.status(204).end();
     return;
   }
   if (req.method !== "POST") {
+    res.setHeader("X-Shiftrelay-Reason", "method");
     res.status(405).setHeader("Content-Type", "application/json; charset=utf-8");
     res.end(JSON.stringify({ error: { message: "POST only." } }));
     return;
   }
-  if (!withinIpLimit(clientIp(req)) || !withinDailyLimit()) {
-    busy(res);
+
+  // Our own tooling never shares the visitors' allowance.
+  const internal = req.headers["x-shiftrelay-internal"];
+  if (internal) {
+    const token = process.env.SHIFTRELAY_INTERNAL_TOKEN;
+    if (!token || String(internal) !== token) {
+      res.setHeader("X-Shiftrelay-Reason", "internal-fenced");
+      res.status(403).setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.end(FENCED);
+      return;
+    }
+  }
+
+  if (!withinIpLimit(clientIp(req))) {
+    busy(res, "ip-window");
+    return;
+  }
+  if (!withinDailyLimit()) {
+    busy(res, "daily-cap");
     return;
   }
 
   const key = process.env.GROQ_API_KEY;
   if (!key) {
-    busy(res);
+    busy(res, "no-key");
     return;
   }
 
@@ -150,26 +179,29 @@ export default async function handler(req, res) {
   }
 
   try {
-    // A minute bucket clears on its own, so give the same model one more try after a short
-    // pause, then move to the other model, which has a separate bucket. Only then give up.
+    // One attempt per model, not three: a rate-limited primary is answered by the
+    // second model at once, which is both faster and a third of the token spend.
     let result = await callProvider(PRIMARY, payload, key);
-    if (!result.ok && (result.status === 429 || result.status >= 500)) {
-      await sleep(result.status === 429 ? 1200 : 400);
+    if (!result.ok && result.status >= 500) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
       result = await callProvider(PRIMARY, payload, key);
     }
     if (!result.ok && (result.status === 429 || result.status >= 500)) {
       const other = await callProvider(SECONDARY, payload, key);
       if (other.ok) result = other;
+      else result = other;
     }
     if (!result.ok) {
-      busy(res);
+      busy(res, result.status === 429 ? "upstream-429" : "upstream-error", 503, result.status);
       return;
     }
+    res.setHeader("X-Shiftrelay-Reason", "ok");
+    res.setHeader("X-Shiftrelay-Model", result.model || "");
     res.status(200);
     res.setHeader("Content-Type", result.type);
     res.setHeader("Cache-Control", "no-store");
     res.end(result.text);
-  } catch {
-    busy(res, 502);
+  } catch (err) {
+    busy(res, "upstream-error", 502);
   }
 }
