@@ -221,7 +221,12 @@ export function ruleBasedAnswer(messages = [], tools = []) {
     // Read the brief directly: the rule-based path needs the data, not another agent's prose.
     const brief = byName("website_get_shift_brief");
     if (brief) {
-      const board = /release-4-2/i.test(request) ? "release-4-2" : /(jira|snapshot|36)/i.test(request) ? "jira-snapshot" : "clinic-ops";
+      // Name the board from the question; when the visitor names none, use the board the
+      // page already has selected, so a first question still gets an answer.
+      const selected = typeof document !== "undefined" && document.querySelector("#board") ? document.querySelector("#board").value : "";
+      const board = /release-4-2/i.test(request) ? "release-4-2"
+        : /(jira|snapshot|36)/i.test(request) ? "jira-snapshot"
+          : (selected || "clinic-ops");
       return { content: "", toolCalls: [{ id: "call_rules_brief", type: "function", function: { name: brief.name, arguments: JSON.stringify({ board }) } }], finishReason: "tool_calls", usage: null, model: RULE_MODEL };
     }
   }
