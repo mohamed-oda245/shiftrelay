@@ -116,8 +116,7 @@ function renderBrief(brief) {
     col.append(el('h2', {}, el('span', { text: label }), el('span', { class: 'n', text: String(items.length) })));
     if (!items.length) col.append(el('div', { class: 'empty', text: 'Nothing here this shift.' }));
     // Show the first few and say how many more: the heading count still states the total.
-    for (const item of items.slice(0, 8)) col.append(card(item));
-    if (items.length > 8) col.append(el('div', { class: 'empty', text: `and ${items.length - 8} more in this section` }));
+    for (const item of items) col.append(card(item));
     cols.append(col);
   }
   const select = $('#note-issue');
@@ -159,7 +158,12 @@ function renderMeasured(brief) {
   const hours = items.map((i) => Number(i.updatedHoursAgo) || 0);
   const overWeek = hours.filter((h) => h > 168).length;
   const longest = Math.round(Math.max(...hours) / 24);
-  desc.textContent = `${base} Of these ${items.length} real issues, ${overWeek} have had no update for more than a week, and the longest silence is ${longest} days. Counted from the snapshot on this page.`;
+  const option = $('#board') && $('#board').selectedOptions[0];
+  const read = option ? Number((option.textContent.match(/\((\d+) issues\)/) || [])[1]) : NaN;
+  const counted = Number.isFinite(read)
+    ? `Read ${read} real unresolved issues from the two public projects; these rules kept ${items.length} and put them in the four buckets below.`
+    : `These rules kept ${items.length} real issues.`;
+  desc.textContent = `${base} ${counted} ${overWeek} of the ${items.length} have had no update for more than a week, and the longest silence is ${longest} days.`;
 }
 
 async function generate({ quiet = false } = {}) {
@@ -188,7 +192,9 @@ async function init() {
   boardId = boards[0].id;
   updateHeading();
   $('#board-desc').textContent = boards[0].description;
-  $('#sample-pill').textContent = `Fictional seeded sample data · ${boards.length} boards`;
+  $('#sample-pill').textContent = boards[0] && boards[0].id === 'jira-snapshot'
+    ? 'Real anonymous Jira snapshot · demo boards in the dropdown'
+    : `Fictional seeded sample data · ${boards.length} boards`;
   // The brief is what the Generate brief button is for, so the page starts with the board
   // chosen and nothing rendered. Pressing the button is the one way the brief appears.
   $('#cols').textContent = '';
