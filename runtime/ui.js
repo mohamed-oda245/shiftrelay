@@ -1305,7 +1305,13 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     modelEl.setAttribute("aria-required", "true");
   }
 
-  routerEl.value = engine.routerOverride || engine.top?.llm?.baseUrl || byokRouter || mockUrl;
+  // The box starts empty. Pre-filling it with the site's own funded route put our URL in a
+  // field a visitor reads as their provider, and made it look like their key was needed for
+  // a route that needs none. A saved profile still fills it, and a blank box falls back to
+  // whatever the page already routes through.
+  const defaultRouter = engine.top?.llm?.baseUrl || byokRouter || mockUrl;
+  routerEl.value = engine.routerOverride || "";
+  if (!routerEl.placeholder) routerEl.placeholder = "Uses this site's model; enter a provider URL to use your own";
   modelEl.value = engine.modelOverride || "";
   // The key shown comes from the same source as the router and model the engine
   // uses, so it never shows another setup's key next to this tab's router.
@@ -1343,7 +1349,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     refreshHint();
   };
   const currentProfileDraft = (id) => {
-    let router = routerEl.value.trim();
+    let router = routerEl.value.trim() || defaultRouter;
     const key = keyEl.value.trim();
     const model = normalizeModelName(modelEl.value);
     if ((key || model) && byokRouter && isMockRouter(router)) {
@@ -2024,4 +2030,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-                                                                                            }
+}
