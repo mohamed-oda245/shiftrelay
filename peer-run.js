@@ -347,8 +347,8 @@ export function initPeerRun(doc = document) {
     ]);
   };
   picker.append(
-    makeSelect("You are", "group", ["non_eu", "eu", "ch"]),
-    makeSelect("Main activity", "activity", ["employee", "student", "self_employed", "other"]),
+    makeSelect("Situation", "group", ["non_eu", "eu", "ch"]),
+    makeSelect("Activity", "activity", ["employee", "student", "self_employed", "other"]),
     el(doc, "span", {
       style: "color:#5a6b65",
       text: "Your situation only picks which of their published answers you get. Nothing about you leaves this page."
