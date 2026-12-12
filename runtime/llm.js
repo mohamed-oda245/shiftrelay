@@ -254,12 +254,24 @@ export class LlmClient {
       });
       if (!resp.ok) {
         const txt = await resp.text().catch(() => "");
-        // A publisher-funded router's plain-text refusal (its free allowance is used
-        // up, say) is written for the visitor, so show it as it is. The trace keeps the
-        // status, and an empty body falls back to the usual message.
+        // A publisher-funded router's plain-text refusal (its free allowance is used up, say)
+        // is written for the visitor. It is an answer, not a failure: hand it back as this
+        // turn's text so the chat shows one plain sentence, and mark the route so the badge
+        // says the page's rules answered and the model did not. Never throw it.
         if (this.publisherFunded && txt.trim() && (resp.headers.get("Content-Type") || "").startsWith("text/plain")) {
-          this.trace?.update(span, { httpStatus: resp.status });
-          throw new Error(txt.slice(0, 300));
+          const note = txt.slice(0, 300).trim();
+          this.trace?.update(span, { httpStatus: resp.status, reason: note.slice(0, 120) });
+          this.trace?.end(span, {
+            finishReason: "stop",
+            contentChars: note.length,
+            mock: false,
+            verifiedReal: false,
+            respModel: "",
+            routeKind: "site-busy",
+          });
+          this._ruleOnly = 1;
+          if (onContentDelta) onContentDelta(note);
+          return { content: note, toolCalls: [], finishReason: "stop", model: "", usage: null };
         }
         // The visitor gets a short message that says what to do. The trace keeps the
         // provider's reply as it came.
