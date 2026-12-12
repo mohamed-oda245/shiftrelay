@@ -12,6 +12,7 @@
 import { ChatMessageType, filterSlyData, allowedDownstreamSly, parseExternalAgent } from "./kernel.js";
 import { actionContext, proposalRefs } from "./actions.js";
 import { parseAgentResponse, agentPresentationContext, normalizePresentation, consolidateIntakePresentations } from "./cruse.js";
+import { formatBriefAnswer } from "./local-router.js";
 import { applyPendingSteering, runInterruptibleModelCall } from "./turn-control.js";
 import { assertModelForRouter, effectiveModel } from "./model.js";
 import { RemoteRegistry } from "./remote.js";
@@ -643,6 +644,16 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
       }
     }
 
+    // A model can finish with a presentation and no prose. An empty bubble is worse than the
+    // page's own words, so write the answer from the brief the tools returned and let the
+    // badge say which path wrote it.
+    if (!finalText.trim()) {
+      const toolMsgs = messages.filter((m) => m.role === "tool");
+      if (toolMsgs.length) {
+        const fromBrief = formatBriefAnswer(toolMsgs, userText);
+        if (fromBrief && !/I could not read that board just now/.test(fromBrief)) finalText = fromBrief;
+      }
+    }
     trace.end(agentSpan, { answerChars: finalText.length });
     return finalText;
   } catch (err) {
