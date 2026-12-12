@@ -217,37 +217,79 @@ export function ruleBasedAnswer(messages = [], tools = []) {
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
   const request = String((lastUser && lastUser.content) || "");
   if (!toolResults.length) {
-    const byName = (name) => tools.map((t) => t.function).find((fn) => fn && fn.name === name);
+    // The runtime exposes the site's action under either name, depending on how the agent
+    // reaches it, so look for both.
+    const byName = (...names) => tools.map((t) => t.function).find((fn) => fn && names.includes(fn.name));
     // Read the brief directly: the rule-based path needs the data, not another agent's prose.
-    const brief = byName("website_get_shift_brief");
+    const brief = byName("website_get_shift_brief", "get_shift_brief");
     if (brief) {
       // Name the board from the question; when the visitor names none, use the board the
       // page already has selected, so a first question still gets an answer.
       const selected = typeof document !== "undefined" && document.querySelector("#board") ? document.querySelector("#board").value : "";
-      const board = /release-4-2/i.test(request) ? "release-4-2"
-        : /(jira|snapshot|36)/i.test(request) ? "jira-snapshot"
-          : (selected || "clinic-ops");
+      const board = /clinic/i.test(request) ? "clinic-ops"
+        : /release|4\.2/i.test(request) ? "release-4-2"
+          : /(jira|snapshot|atlassian)/i.test(request) ? "jira-snapshot"
+            : (selected || "jira-snapshot");
       return { content: "", toolCalls: [{ id: "call_rules_brief", type: "function", function: { name: brief.name, arguments: JSON.stringify({ board }) } }], finishReason: "tool_calls", usage: null, model: RULE_MODEL };
     }
   }
-  const answer = formatBriefAnswer(toolResults);
+  const answer = formatBriefAnswer(toolResults, request);
   return { content: answer, toolCalls: [], finishReason: "stop", usage: null, model: RULE_MODEL };
 }
 
 const RULE_MODEL = "rule-based answer (no model)";
 
-/** Write the four sections from the brief a tool returned. */
-export function formatBriefAnswer(toolResults) {
+/** The bucket a question names, in the caller's own order of preference. */
+const BUCKET_WORDS = [
+  ["at_risk", /at[- ]?risk|risk/],
+  ["waiting_on", /waiting|blocked|stuck/],
+  ["changed", /what changed|changed this shift|changed since/],
+  ["needs_action", /needs action|action now|needs attention|action needed/]
+];
+
+export function bucketFromQuestion(question) {
+  const text = String(question || "").toLowerCase();
+  for (const [key, pattern] of BUCKET_WORDS) if (pattern.test(text)) return key;
+  return "";
+}
+
+/** The brief inside a tool result, whatever wrapper the runtime put around it. */
+function findBrief(value, depth = 0) {
+  if (value === null || value === undefined || depth > 6) return null;
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (!text.startsWith("{") && !text.startsWith("[")) return null;
+    try { return findBrief(JSON.parse(text), depth + 1); } catch { return null; }
+  }
+  if (typeof value !== "object") return null;
+  if (value.buckets && typeof value.buckets === "object") return value;
+  for (const key of ["result", "brief", "data", "response", "output", "content"]) {
+    const found = findBrief(value[key], depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+const BUCKET_LABELS = { needs_action: "Needs action now", waiting_on: "Waiting on others", at_risk: "At risk", changed: "Changed this shift" };
+
+/** Write the buckets from the brief a tool returned, opening the one the question names. */
+export function formatBriefAnswer(toolResults, request = "") {
   for (const result of toolResults) {
-    let parsed;
-    try { parsed = JSON.parse(String(result.content || "")); } catch { continue; }
-    const brief = parsed && parsed.buckets ? parsed : parsed && parsed.result && parsed.result.buckets ? parsed.result : null;
+    const brief = findBrief(result && result.content);
     if (!brief) continue;
-    const labels = { needs_action: "Needs action now", waiting_on: "Waiting on others", at_risk: "At risk", changed: "Changed this shift" };
-    const lines = [`**${brief.board ? brief.board.name : "Board"}** · ${Object.values(brief.counts || {}).reduce((a, b) => a + b, 0)} items surfaced`];
-    for (const [kind, label] of Object.entries(labels)) {
+    const labels = BUCKET_LABELS;
+    const focus = bucketFromQuestion(request);
+    const total = Object.values(brief.counts || {}).reduce((a, b) => a + b, 0);
+    const lines = [`**${brief.board ? brief.board.name : "Board"}** · ${total} items surfaced`];
+    if (focus) lines.push("", `_Your question asked about ${labels[focus].toLowerCase()}, so that section is open first. The other three are collapsed below._`);
+    const order = focus ? [focus, ...Object.keys(labels).filter((k) => k !== focus)] : Object.keys(labels);
+    for (const kind of order) {
       const items = (brief.buckets && brief.buckets[kind]) || [];
-      lines.push("", `**${label} (${items.length})**`);
+      if (focus && kind !== focus) {
+        lines.push("", `**${labels[kind]} (${items.length})** — collapsed.`);
+        continue;
+      }
+      lines.push("", `**${labels[kind]} (${items.length})**`);
       if (!items.length) lines.push("Nothing here this shift.");
       for (const item of items.slice(0, 12)) {
         const link = item.url && /^https?:/.test(item.url) ? ` [${item.key}](${item.url})` : ` ${item.key}`;
