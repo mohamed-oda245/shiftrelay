@@ -434,7 +434,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           ? `<div class="ns-llmbadge pending" title="No model has answered yet. With no key this page answers from its own rule-based brief; Chrome's built-in model is used when the browser has one.">● no model yet · rule-based answers</div>`
         : needsByok
           ? `<div class="ns-llmbadge error" title="${escapeHtml(setupMessage)}">API key required</div>`
-        : `<div class="ns-llmbadge pending" title="The page's own rules answer every question, and no model runs until you switch the site's model on above the chat.">● rules answer · site model off</div>`}
+        : `<div class="ns-llmbadge pending" title="The site's model is switched on, but no question has been asked yet, so no model has run. The page's own rules answer whenever the model cannot.">● site model on · nothing asked yet</div>`}
       <div class="ns-breadcrumb" id="ns-breadcrumb">${escapeHtml(location.host)}</div>
       <button class="ns-devtoggle" id="ns-devtoggle" title="Show the technical execution trace">⚙ Developer</button>
     </div>`;
@@ -450,9 +450,22 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         <button id="ns-newchat" title="Clear conversation history" style="background:transparent;color:var(--ns-muted,#888);border:1px solid var(--ns-border,#ccc)">New chat</button>
       </div>
     </div>`;
+  // What the network actually holds, so the panel is not an empty widget: the agents that
+  // run here and the read-only actions the page registers for them.
+  const networkNames = (net?.tools || []).map((t) => t && t.name).filter(Boolean);
+  const frontAgent = typeof net?.findFrontMan === "function" ? net.findFrontMan() : "";
+  const networkActions = (manifest?.actions?.agentTools || []).slice();
+  const networkHtml = (networkNames.length || networkActions.length)
+    ? `<ul class="ns-agentlist" style="margin:0 0 10px;padding-left:16px;font-size:12px;line-height:1.5">
+        ${networkNames.length ? networkNames.map((n) => `<li><b>${escapeHtml(n)}</b></li>`).join("")
+          : `<li><b>${escapeHtml(net?.name || "network")}</b>${frontAgent ? ` · front agent <b>${escapeHtml(frontAgent)}</b>` : ""}</li>`}
+        ${networkActions.length ? `<li>read-only action <code>${escapeHtml(networkActions.join(", "))}</code></li>` : ""}
+      </ul>`
+    : "";
   const agentsHtml = `
     <aside class="ns-agents">
       <h3>Agents working for you</h3>
+      ${networkHtml}
       <div class="ns-status" id="ns-status" hidden><span class="ns-spin"></span><span id="ns-status-text">Ready when you are.</span></div>
       <div id="ns-anodes"></div>
     </aside>`;
@@ -540,7 +553,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     if (state === "off") {
       b.className = "ns-llmbadge pending";
       b.textContent = "● rules answer · site model off";
-      b.title = "The page's own rules answer every question, and no model runs until you switch the site's model on above the chat.";
+      b.title = "The page's own rules answer every question, and no model runs until you switch the site's model on below the chat.";
     } else if (state === "on-idle") {
       b.className = "ns-llmbadge pending";
       b.textContent = "● site model on · nothing asked yet";
