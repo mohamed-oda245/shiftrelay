@@ -52,7 +52,7 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 
 const BUCKET_LABELS = { needs_action: 'Needs action now', waiting_on: 'Waiting on others', at_risk: 'At risk', changed: 'Changed this shift' };
-const DELTA_LABELS = { new: 'new', moved: 'moved', closed: 'closed', reassigned: 'reassigned', commented: 'commented' };
+const DELTA_LABELS = { new: 'new', moved: 'status changed', closed: 'closed', reassigned: 'reassigned', commented: 'commented' };
 
 let sb = null;
 let boardId = null;
@@ -109,7 +109,7 @@ function renderBrief(brief) {
   cols.textContent = '';
   const total = Object.values(brief.counts || {}).reduce((sum, value) => sum + value, 0);
   const summary = el('div', { class: 'brief-summary', role: 'status' },
-    el('strong', { text: `${total} items surfaced` }),
+    el('strong', { text: `${total} items in the brief` }),
     el('span', { text: ` · ${brief.counts?.needs_action || 0} need action · ${brief.counts?.waiting_on || 0} waiting · ${brief.counts?.at_risk || 0} at risk · ${brief.counts?.changed || 0} changed` })
   );
   cols.append(summary);
@@ -238,8 +238,8 @@ function updateCaption() {
   if (pill) pill.textContent = real ? 'Real anonymous Jira snapshot, taken 12 Dec 2026' : 'Fictional demo board';
   if (note) {
     note.textContent = real
-      ? 'Counts are generated from the real snapshot; each card names its rule and reason, and its key opens the real issue.'
-      : 'Counts are generated from this fictional demo board; each card shows its reason.';
+      ? 'Each item shows which rule put it there, why, and its Jira key, which opens the real issue.'
+      : 'Counts come from this fictional demo board; each item shows its reason.';
   }
 }
 
