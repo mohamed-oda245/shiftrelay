@@ -104,6 +104,31 @@ function trimMessages(messages) {
   });
 }
 
+// A tool call the provider could not generate arrives as HTTP 200 with an error event in
+// the stream, not as a failed request: Groq says "Failed to call a function ... see
+// failed_generation" when its constrained decoding cannot satisfy the tool schema, which
+// happens when a model writes a display name where the schema has an enum. Passing that
+// through leaves the page reporting that the model did not answer, so recover here: one
+// retry with the enum rule spelled out, then one with tools off so a model that already
+// holds the tool result can still write the answer.
+const TOOL_FAILURE = /Failed to call a function|failed_generation|event: error/;
+
+const ENUM_NOTE = {
+  role: "system",
+  content:
+    "Tool arguments must use the schema's enum values exactly as written. The board is one of " +
+    "jira-snapshot, clinic-ops or release-4-2 - never a display name such as Jira."
+};
+
+const NO_TOOLS_NOTE = {
+  role: "system",
+  content: "Do not call tools in this reply. Answer in plain text from the tool results already in this conversation."
+};
+
+function toolCallFailed(text) {
+  return typeof text === "string" && TOOL_FAILURE.test(text);
+}
+
 async function callProvider(model, payload, key) {
   const upstream = await fetch(UPSTREAM, {
     method: "POST",
@@ -195,7 +220,25 @@ export default async function handler(req, res) {
       busy(res, result.status === 429 ? "upstream-429" : "upstream-error", 503, result.status);
       return;
     }
+    let recovered = "";
+    if (toolCallFailed(result.text)) {
+      const withNote = await callProvider(PRIMARY, { ...payload, messages: [...payload.messages, ENUM_NOTE] }, key);
+      if (withNote.ok && !toolCallFailed(withNote.text)) {
+        result = withNote;
+        recovered = "tool-arguments";
+      } else if (Array.isArray(payload.tools) && payload.tools.length) {
+        const withoutTools = { ...payload, messages: [...payload.messages, NO_TOOLS_NOTE] };
+        delete withoutTools.tools;
+        delete withoutTools.tool_choice;
+        const plain = await callProvider(PRIMARY, withoutTools, key);
+        if (plain.ok && !toolCallFailed(plain.text)) {
+          result = plain;
+          recovered = "tools-off";
+        }
+      }
+    }
     res.setHeader("X-Shiftrelay-Reason", "ok");
+    if (recovered) res.setHeader("X-Shiftrelay-Recovered", recovered);
     res.setHeader("X-Shiftrelay-Model", result.model || "");
     res.status(200);
     res.setHeader("Content-Type", result.type);
