@@ -280,7 +280,7 @@ function demoBoards() {
       name: 'Atlassian public Jira snapshot',
       source: 'jira',
       baseUrl: 'https://jira.atlassian.com',
-      description: 'Real in-progress issues read anonymously from jira.atlassian.com (projects JRASERVER and CONF) at 03:34 Cairo on 12 Dec 2026. The page counts what it kept.',
+      description: 'Real open issues read anonymously from jira.atlassian.com (projects JRASERVER and CONF) at 03:34 Cairo on 12 Dec 2026. The page counts what it kept.',
       shiftHours: 8,
       lastHandoverHoursAgo: 8,
       issues: materialise(SNAPSHOT)
