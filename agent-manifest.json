@@ -19,7 +19,7 @@
     }
   ],
   "llm_router": {
-    "base_url": "https://shiftrelay-seven.vercel.app/api/llm",
+    "base_url": "https://tasleem-handover.vercel.app/api/llm",
     "mock": false,
     "publisher_funded": true,
     "browser_model": {
@@ -35,7 +35,7 @@
       },
       "fallback": "When neither route is available, the page's own rules answer every question and the label says no model ran."
     },
-    "note": "The site pays for this route: the provider key stays on the server and never reaches the browser. The route is this base_url plus the OpenAI-compatible path, https://shiftrelay-seven.vercel.app/api/llm/chat/completions; a call to the bare base_url answers 404 because no handler sits there. The site's model answers by default and the page's own rules answer when it cannot. The in-browser model stays available in AI model settings; the entry asks for no visitor key.",
+    "note": "The site pays for this route: the provider key stays on the server and never reaches the browser. The route is this base_url plus the OpenAI-compatible path, https://tasleem-handover.vercel.app/api/llm/chat/completions; a call to the bare base_url answers 404 because no handler sits there. The site's model answers by default and the page's own rules answer when it cannot. The in-browser model stays available in AI model settings; the entry asks for no visitor key.",
     "model_name": "qwen/qwen3.8-27b",
     "fallback_model_name": "openai/gpt-oss-20b",
     "models": [
