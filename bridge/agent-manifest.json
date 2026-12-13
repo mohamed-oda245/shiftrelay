@@ -8,6 +8,7 @@
     "version": 1,
     "module": "./bridge-actions.js",
     "callerOrigins": [
+      "https://tasleem-handover.vercel.app",
       "https://shiftrelay-seven.vercel.app",
       "https://mohamed-oda245.github.io"
     ]
