@@ -750,14 +750,15 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       const fromRules = /no language model was used for this answer/i.test(clean);
       // One value, three states, computed once here: the closing sentence and the badge both
       // read it, so they cannot disagree. The runner recorded which path supplied this text.
+      // The one input is the text that is about to be rendered: the page's own answer carries
+      // its own closing sentence, a model's answer does not. The runner's answerSource only
+      // separates the two cases the text cannot show (model off, and the plain apology).
       const modelOn = siteModelOn();
       const answerState = !modelOn
         ? "off-answer"
-        : answerSource === "model"
-          ? "model"
-          : answerSource === "page" || answerSource === "plain"
-            ? answerSource
-            : (fromRules ? "page" : "model");
+        : answerSource === "plain"
+          ? "plain"
+          : fromRules ? "page" : "model";
       if (fromRules) {
         const said = answerState === "off-answer"
           ? "no language model was used for this answer"
@@ -2066,4 +2067,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
+  }
