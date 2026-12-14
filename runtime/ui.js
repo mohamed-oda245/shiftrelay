@@ -615,6 +615,9 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         if (ev.routeKind !== "browser-rules") {
           modelCallHappened = true;
           if (ev.status !== "error" && ev.routeKind !== "site-busy") modelCallOk = true;
+        } else if (ev.providerRefused) {
+          // The rules answered, but only after a provider call was attempted and refused.
+          modelCallHappened = true;
         }
         if (ev.status !== "error" && ev.routeKind !== "browser-rules" && ev.routeKind !== "site-busy") sawModelAnswer = true;
         const badge = root.querySelector(".ns-llmbadge");
@@ -2083,4 +2086,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
+      }
