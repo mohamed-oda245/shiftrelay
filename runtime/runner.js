@@ -609,6 +609,16 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
     // network cannot raise it.
     const maxSteps = Math.min(spec.max_steps || network.config.max_steps || 12, ctx.maxSteps || Infinity);
 
+    // A delegated agent hands back the page's own words as a tool result. When the model's
+    // answer is those words, the visitor is reading the page's answer, not the model's.
+    const words = (t) => String(t || "").replace(/[*_`#>]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    const fromDelegated = (text) => {
+      const w = words(text);
+      if (w.length < 40) return false;
+      return messages.filter((m) => m.role === "tool")
+        .map((m) => words(m.content)).filter((t) => t.length > 40)
+        .some((t) => t === w || t.includes(w.slice(0, 120)) || w.includes(t.slice(0, 120)));
+    };
     let finalText = "";
     // Which path supplied the text in the bubble. This is the one fact the badge is painted
     // from, so the label and the body can never disagree.
@@ -640,6 +650,7 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
       }
       if (res.toolCalls.length === 0) {
         finalText = res.content;
+        answerSource = fromDelegated(res.content) ? "page" : "model";
         break;
       }
       messages.push({ role: "assistant", content: res.content || null, tool_calls: res.toolCalls });
@@ -686,7 +697,7 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
           llm.chat({ model, messages, tools: toolSchemas, origin, parentSpan: agentSpan, onContentDelta: isTopFrontMan ? (t) => ctx.onAnswerDelta?.(t) : undefined, signal }));
         const retried = retry?.value?.content || "";
         trace.note("model_retry", { parent: agentSpan, origin, reason: "the first answer was not prose a visitor can read" });
-        if (!unusable(retried)) { finalText = retried; answerSource = "model"; }
+        if (!unusable(retried)) { finalText = retried; answerSource = fromDelegated(retried) ? "page" : "model"; }
       } catch (retryError) {
         trace.note("model_retry", { parent: agentSpan, origin, reason: "the retry failed", error: String(retryError?.message || retryError) });
       }
@@ -717,14 +728,6 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
         return typeof inner === "string" ? inner.trim() : t;
       } catch { return t; }
     };
-    // Compare on the words, not the punctuation: a delegated agent hands the brief back with
-    // its own markdown and line breaks, and the front agent may pass it on unchanged.
-    const norm = (t) => String(t || "").replace(/[*_`#>]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
-    const bodyText = finalText.replace(/^\s*Needs action:[^\n]*\n*/i, "").trim();
-    const bodyNorm = norm(bodyText);
-    const fromTool = bodyNorm.length > 40 && toolMsgs.map((m) => norm(unwrap(m.content))).filter(Boolean)
-      .some((t) => t === bodyNorm || t.includes(bodyNorm.slice(0, 120)) || bodyNorm.includes(t.slice(0, 120)));
-    if (fromTool) answerSource = "page";
     trace.note("answer_source", { parent: agentSpan, origin, source: answerSource });
     trace.end(agentSpan, { answerChars: finalText.length, answerSource });
     return finalText;
