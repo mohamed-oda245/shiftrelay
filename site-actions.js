@@ -5,6 +5,17 @@ const boards = store.listBoards();
 const byId = new Map(boards.map((b) => [b.id, b]));
 const GROUPS = ['needs_action', 'waiting_on', 'at_risk', 'changed'];
 
+// A title cut mid-word ("PDF export does not preserve acc") reads as carelessness on the
+// page, so cut at the last whole word inside the budget and mark the cut.
+function short(text, max) {
+  const t = String(text || '').trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  const kept = space > max * 0.5 ? cut.slice(0, space) : cut;
+  return kept.replace(/[,;:.\-\u2013\u2014]+$/, '') + '\u2026';
+}
+
 // A caller may name a board loosely: "jira_snapshot", "snapshot", "the Jira board", or the
 // board's own title. Resolve those to the published board, and fall back to the first board
 // rather than failing a question outright.
@@ -52,7 +63,7 @@ export function registerActions(actions) {
       for (const name of GROUPS) {
         const items = brief.groups && Array.isArray(brief.groups[name]) ? brief.groups[name] : null;
         groups[name] = items
-          ? items.map((item) => `${item.key}|${item.rule}|${String(item.summary || '').slice(0, 32)}`)
+          ? items.map((item) => `${item.key}|${item.rule}|${short(item.summary, 34)}`)
           : [];
         counts[name] = items ? items.length : null;
         if (!items) missing.push(name);
