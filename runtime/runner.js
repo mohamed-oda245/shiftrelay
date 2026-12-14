@@ -647,12 +647,15 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
     // A model can finish with a presentation and no prose. An empty bubble is worse than the
     // page's own words, so write the answer from the brief the tools returned and let the
     // badge say which path wrote it.
-    if (!finalText.trim()) {
-      const toolMsgs = messages.filter((m) => m.role === "tool");
-      if (toolMsgs.length) {
-        const fromBrief = formatBriefAnswer(toolMsgs, userText);
-        if (fromBrief && !/I could not read that board just now/.test(fromBrief)) finalText = fromBrief;
-      }
+    // A model answer is untrusted input to the renderer, exactly like a network payload.
+    // Machine output (a JSON blob) is never shown, and neither is an answer that skips the
+    // count line the brief requires: the page's own words carry the turn instead, and the
+    // badge says the model did not write this text.
+    const toolMsgs = messages.filter((m) => m.role === "tool");
+    const briefText = toolMsgs.length ? formatBriefAnswer(toolMsgs, userText) : "";
+    const usableBrief = briefText && !/I could not read that board just now/.test(briefText);
+    if (!finalText.trim() || machineOutput(finalText) || (usableBrief && !/^\s*Needs action:/i.test(finalText))) {
+      if (usableBrief) finalText = briefText;
     }
     trace.end(agentSpan, { answerChars: finalText.length });
     return finalText;
@@ -660,6 +663,14 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
     trace.fail(agentSpan, err);
     throw err;
   }
+}
+
+// True when a model's final text is machine output rather than prose for a reader.
+function machineOutput(text) {
+  const t = String(text || "").trim();
+  if (!t) return false;
+  if (t[0] === "{" || t[0] === "[") return true;
+  try { return typeof JSON.parse(t) === "object"; } catch { return false; }
 }
 
 // Built-in REST toolbox (requests_get / http_get): fetch a URL, attaching a bearer
