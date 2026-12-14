@@ -9,7 +9,7 @@
     ],
     "boundaries": "Nothing crosses between the agents as sly_data in either direction: each agent's allow.to_downstream.sly_data and allow.to_upstream.sly_data are empty, so the only thing that passes downstream is the plain-language request, and upstream the brief itself. The brief agent reads the site with website_get_shift_brief, the read-only action the runtime adds to every agent from agent-manifest.json actions.agentTools."
   },
-  "llm_config": {"model_name": "qwen/qwen3.8-27b", "fallback_model_name": "openai/gpt-oss-20b", "models": ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]},
+  "llm_config": {"model_name": "openai/gpt-oss-20b", "fallback_model_name": "qwen/qwen3.8-27b", "models": ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"]},
   "max_steps": 8,
   "cruse": {"version": 1},
   "commondefs": {
