@@ -1694,7 +1694,17 @@ function visibleText(s) {
   let out = s.replace(/```cruse-ui[\s\S]*?```/gi, "").trim();
   const i = out.search(/```cruse-ui/i);
   if (i >= 0) out = out.slice(0, i).trim();
-  return unwrapAaosa(out);
+  return unwrapAaosa(stripReasoning(out));
+}
+
+// A reasoning model can print its thinking before the answer, sometimes without the
+// opening tag. Drop that block and any stray think tag so the bubble shows the answer.
+function stripReasoning(s) {
+  return s
+    .replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, "")
+    .replace(/^[\s\S]*?<\/think(?:ing)?>/i, "")
+    .replace(/<\/?think(?:ing)?>/gi, "")
+    .trim();
 }
 
 // neuro-san agents speak the AAOSA wire format: a JSON envelope with a "Mode" plus
@@ -2023,4 +2033,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
+                     }
