@@ -705,6 +705,22 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
       const body = finalText.replace(/^\s*Needs action:[^\n]*\n*/i, "").trim();
       finalText = body ? `${countLine}\n\n${body}` : countLine;
     }
+    // A delegated agent can hand back the page's own words verbatim. Then the visitor is
+    // reading the page's answer, whatever the front agent did with it, and the badge has to
+    // say so. Compare against each tool result, unwrapped from the CRUSE envelope.
+    const unwrap = (text) => {
+      const t = String(text || "").trim();
+      if (!/^[[{]/.test(t)) return t;
+      try {
+        const parsed = JSON.parse(t);
+        const inner = parsed?.cruse === 1 ? parsed.text : parsed?.result?.cruse === 1 ? parsed.result.text : parsed?.text;
+        return typeof inner === "string" ? inner.trim() : t;
+      } catch { return t; }
+    };
+    const bodyText = finalText.replace(/^\s*Needs action:[^\n]*\n*/i, "").trim();
+    const fromTool = toolMsgs.map((m) => unwrap(m.content)).filter(Boolean)
+      .some((t) => t === bodyText || (t.length > 80 && bodyText.includes(t)));
+    if (fromTool) answerSource = "page";
     trace.note("answer_source", { parent: agentSpan, origin, source: answerSource });
     trace.end(agentSpan, { answerChars: finalText.length, answerSource });
     return finalText;
