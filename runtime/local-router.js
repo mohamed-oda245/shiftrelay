@@ -286,6 +286,15 @@ function findBrief(value, depth = 0) {
 
 const BUCKET_LABELS = { needs_action: "Needs action now", waiting_on: "Waiting on others", at_risk: "At risk", changed: "Changed this shift" };
 
+/** One item from a brief: an object with key/rule/why, or a compact "key|rule|title" line. */
+function briefItemLine(item) {
+  if (typeof item === "string") {
+    return `- ${item.split("|").filter(Boolean).join(" \u00b7 ")}`;
+  }
+  const link = item.url && /^https?:/.test(item.url) ? ` [${item.key}](${item.url})` : ` ${item.key}`;
+  return `-${link} ${item.summary} \u2014 \`${item.rule}\`: ${item.why}`;
+}
+
 /** Write the groups from the brief a tool returned, opening the one the question names. */
 export function formatBriefAnswer(toolResults, request = "") {
   for (const result of toolResults) {
@@ -306,16 +315,16 @@ export function formatBriefAnswer(toolResults, request = "") {
       const boardTotal = typeof brief.total === "number" ? brief.total : total;
       const lines = [`**${name}** · ${total} ${short} of ${boardTotal}`, "", `**${label} (${total})**`];
       if (!items.length) lines.push("Nothing here this shift.");
-      for (const item of items) {
-        const link = item.url && /^https?:/.test(item.url) ? ` [${item.key}](${item.url})` : ` ${item.key}`;
-        lines.push(`-${link} ${item.summary} — \`${item.rule}\`: ${item.why}`);
-      }
+      for (const item of items) lines.push(briefItemLine(item));
       if (brief.more > 0) lines.push(`- …and ${brief.more} more in this section.`);
       lines.push("", "*Answered from this site's own rules and board data; no language model was used for this answer.*");
       return lines.join("\n");
     }
     const total = Object.values(brief.counts || {}).reduce((a, b) => a + b, 0);
-    const lines = [`**${brief.board ? brief.board.name : "Board"}** · ${total} items in the brief`];
+    const boardName = (brief.board && typeof brief.board === "object" && brief.board.name)
+      || (typeof brief.board === "string" ? brief.board : "")
+      || (typeof brief.name === "string" ? brief.name : "Board");
+    const lines = [`**${boardName}** · ${total} items in the brief`];
     if (focus) lines.push("", `*Your question asked about ${labels[focus].toLowerCase()}, so that section is open first. The other three are collapsed below.*`);
     const order = focus ? [focus, ...Object.keys(labels).filter((k) => k !== focus)] : Object.keys(labels);
     for (const kind of order) {
@@ -326,10 +335,7 @@ export function formatBriefAnswer(toolResults, request = "") {
       }
       lines.push("", `**${labels[kind]} (${items.length})**`);
       if (!items.length) lines.push("Nothing here this shift.");
-      for (const item of items.slice(0, 12)) {
-        const link = item.url && /^https?:/.test(item.url) ? ` [${item.key}](${item.url})` : ` ${item.key}`;
-        lines.push(`-${link} ${item.summary} — \`${item.rule}\`: ${item.why}`);
-      }
+      for (const item of items.slice(0, 12)) lines.push(briefItemLine(item));
       if (items.length > 12) lines.push(`- …and ${items.length - 12} more in this section.`);
     }
     lines.push("", "*Answered from this site's own rules and board data; no language model was used for this answer.*");
