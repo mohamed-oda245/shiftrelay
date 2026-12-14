@@ -547,6 +547,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   // be in: model off, model on and nothing asked, rules wrote this, model fell back.
   const siteModelOn = () => !!(engine.top && engine.top.llm && engine.top.llm.rulesOnly === false);
   let lastModelRun = "none"; // "real" | "rules" | "fellback"
+  let sawModelAnswer = false; // a model call this turn returned a verified answer, even if the page did not use its words
   // Exactly four sentences may reach the badge. State 4 is the fallback sentence for every
   // case where the rules answered and the model did not - a busy route, a mock, a routing
   // error - because the sentence is true in all of them; the trace carries which one it was.
@@ -629,6 +630,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
             // Keep the violation visible; a later successful call must not hide it.
           } else if (ev.verifiedReal || ev.respModel) {
             lastModelRun = "real";
+            sawModelAnswer = true;
             setBadge("model", `Verified response from ${ev.respModel || ev.model}. The groups come from the page's rules.`);
           } else if (ev.phase === "end") {
             setBadge("model", "The configured non-mock router returned a successful response, but the provider did not identify the actual model.");
@@ -714,6 +716,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     input.value = "";
     addBubble(msgs, "user", text);
     currentBot = null;
+    lastModelRun = "none";
+    sawModelAnswer = false;
     // Tell the agent which board the visitor is looking at, so a question that names none
     // is answered for the selected board instead of being hedged across the demo boards.
     const boardSelect = root.querySelector("#board");
@@ -743,10 +747,10 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (fromRules && (siteModelOn() || lastModelRun !== "rules")) {
         const said = !siteModelOn()
           ? "no language model was used for this answer"
-          : lastModelRun === "fellback"
-            ? "the model was tried and did not answer; this answer was written from the site's own rules"
-            : lastModelRun === "real"
-              ? "the model ran the steps; this answer was written from the site's own rules"
+          : (sawModelAnswer || lastModelRun === "real")
+            ? "the model ran the steps; this answer was written from the site's own rules"
+            : lastModelRun === "fellback"
+              ? "the model was tried and did not answer; this answer was written from the site's own rules"
               : "this answer was written from the site's own rules";
         clean = clean.replace(/no language model was used for this answer/i, said);
       }
@@ -761,7 +765,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (fromRules) {
         if (!siteModelOn()) {
           paintBadge("rules");
-        } else if (lastModelRun === "fellback") {
+        } else if (!sawModelAnswer && lastModelRun === "fellback") {
           setBadge("rules", "The model was tried and did not answer; this answer was written from the site's own rules.");
         } else {
           setBadge("rules", "The model ran the steps; this answer was written from the site's own rules.");
@@ -2049,4 +2053,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      }
+    }
