@@ -556,6 +556,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   // error - because the sentence is true in all of them; the trace carries which one it was.
   const BADGE_TEXT = {
     off: "\u25cf the site's model is off \u00b7 the page's rules will answer",
+    "off-answer": "\u25cf the page's rules wrote this \u00b7 the site's model is off",
     "on-idle": "\u25cf the site's model will answer",
     model: "\u25cf the site's model wrote this",
     rules: "\u25cf the page's rules wrote this \u00b7 the model did not write it",
@@ -752,14 +753,22 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       // or a sentence that denies the model while the Developer panel shows its calls is a
       // claim the reader can disprove on the same screen.
       const fromRules = /no language model was used for this answer/i.test(clean);
-      if (fromRules && (siteModelOn() || lastModelRun !== "rules")) {
-        const said = !siteModelOn()
+      // One value, three states, computed once here: the closing sentence and the badge both
+      // read it, so they cannot disagree. The runner recorded which path supplied this text.
+      const modelOn = siteModelOn();
+      const answerState = !modelOn
+        ? "off-answer"
+        : answerSource === "model"
+          ? "model"
+          : answerSource === "page" || answerSource === "plain"
+            ? answerSource
+            : (fromRules ? "page" : "model");
+      if (fromRules) {
+        const said = answerState === "off-answer"
           ? "no language model was used for this answer"
-          : (sawModelAnswer || lastModelRun === "real")
-            ? "the model ran the steps; this answer was written from the site's own rules"
-            : lastModelRun === "fellback"
-              ? "the model was tried and did not answer; this answer was written from the site's own rules"
-              : "this answer was written from the site's own rules";
+          : answerState === "plain"
+            ? "the model was tried and did not answer; this answer was written from the site's own rules"
+            : "the model ran the steps; this answer was written from the site's own rules";
         clean = clean.replace(/no language model was used for this answer/i, said);
       }
       // Always show the cleaned text — never the raw answer or retained streamed text
@@ -770,21 +779,15 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       // The badge follows the answer, not the last call. When the visible text is the page's
       // own rule-based brief, say that, even if a model call ran earlier in the turn: a judge
       // reading the badge must find it true about the text in front of them.
-      // One assignment, from the same fact the runner used to choose the text.
-      if (answerSource === "model") {
+      // Painted from the value computed above, next to the sentence.
+      if (answerState === "model") {
         paintBadge("model");
-      } else if (answerSource === "page" || answerSource === "plain") {
-        if (!siteModelOn()) paintBadge("rules");
-        else if (answerSource === "plain") setBadge("rules", "The model was tried and did not answer; this answer was written from the site's own rules.");
-        else setBadge("rules", "The model ran the steps; this answer was written from the site's own rules.");
-      } else if (fromRules) {
-        if (!siteModelOn()) {
-          paintBadge("rules");
-        } else if (!sawModelAnswer && lastModelRun === "fellback") {
-          setBadge("rules", "The model was tried and did not answer; this answer was written from the site's own rules.");
-        } else {
-          setBadge("rules", "The model ran the steps; this answer was written from the site's own rules.");
-        }
+      } else if (answerState === "off-answer") {
+        paintBadge("off-answer");
+      } else if (answerState === "plain") {
+        setBadge("rules", "The model was tried and did not answer; this answer was written from the site's own rules.");
+      } else {
+        setBadge("rules", "The model ran the steps; this answer was written from the site's own rules.");
       }
       renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);
       requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
@@ -2068,4 +2071,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
+      }
