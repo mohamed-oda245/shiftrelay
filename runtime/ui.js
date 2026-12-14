@@ -609,38 +609,33 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         // not the page used its words and whether or not the provider named the model.
         if (ev.status !== "error" && ev.routeKind !== "browser-rules" && ev.routeKind !== "site-busy") sawModelAnswer = true;
         const badge = root.querySelector(".ns-llmbadge");
+        // The badge is painted once, from the answer state, after the answer is rendered. This
+        // handler only keeps the routing facts the badge needs (a busy route, the mock, a
+        // violation) and never paints the label itself, so a late event cannot overwrite it.
         if (badge) {
           if (ev.routeKind === "site-busy") {
             // The rules did not write this bubble: the route's own busy sentence did, so the
             // badge says that rather than claiming the rules answered.
             lastModelRun = "fellback";
-            setBadge("busy", "The site's shared model was busy, so the page said so instead of failing.");
           } else if (ev.routeKind === "browser-rules") {
             lastModelRun = ev.fallback ? "fellback" : "rules";
             badge.className = "ns-llmbadge pending";
-            setBadge("rules", "This answer came from the site's own rules and its brief action. No language model ran.");
           } else if (ev.status === "error") {
             if (engine.localLLM && localRouter.state !== "ready" && localRouter.state !== "builtin") {
               // Nothing failed here: the visitor has not started the in-browser model yet.
-              setBadge("off", localRouter.detail || "Start the in-browser model in ⚙ AI model settings.");
             } else {
-              setBadge("rules", ev.error || "The configured LLM request failed, so the page's rules answered.");
             }
           } else if (ev.mock) {
             if (!engine.mockLLM) {
               routingViolation = true;
-              setBadge("rules", `A model call from ${ev.origin || "a linked network"} reached the mock router, so no model wrote this.`);
             } else {
-              setBadge("rules", "The endpoint returned the nsDeploy mock model, so no model wrote this.");
             }
           } else if (routingViolation) {
             // Keep the violation visible; a later successful call must not hide it.
           } else if (ev.verifiedReal || ev.respModel) {
             lastModelRun = "real";
             sawModelAnswer = true;
-            setBadge("model", `Verified response from ${ev.respModel || ev.model}. The groups come from the page's rules.`);
           } else if (ev.phase === "end") {
-            setBadge("model", "The configured non-mock router returned a successful response, but the provider did not identify the actual model.");
           }
         }
       }
@@ -2071,4 +2066,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      }
+    }
