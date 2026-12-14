@@ -295,6 +295,18 @@ function briefItemLine(item) {
   return `-${link} ${item.summary} \u2014 \`${item.rule}\`: ${item.why}`;
 }
 
+/** The four counts, from the brief a tool returned. The page renders this line itself. */
+export function formatCountLine(toolResults) {
+  for (const result of toolResults || []) {
+    const brief = findBrief(result && result.content);
+    const counts = brief && brief.counts;
+    if (!counts || typeof counts !== "object") continue;
+    const shown = (v) => (typeof v === "number" ? String(v) : "no data");
+    return `Needs action: ${shown(counts.needs_action)} \u00b7 Waiting on others: ${shown(counts.waiting_on)} \u00b7 At risk: ${shown(counts.at_risk)} \u00b7 Changed this shift: ${shown(counts.changed)}`;
+  }
+  return "";
+}
+
 /** Write the groups from the brief a tool returned, opening the one the question names. */
 export function formatBriefAnswer(toolResults, request = "") {
   for (const result of toolResults) {
