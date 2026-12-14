@@ -39,22 +39,31 @@ export function registerActions(actions) {
       // model report the groups it was not given as empty, which contradicted the counts
       // printed on the page. A group the brief cannot supply gets a null count and a line
       // in coverage, so the answer has to say it has no data rather than report zero.
+      //
+      // The payload is compact on purpose. The page's model reads tool results through a
+      // prompt budget that cuts them at 3,500 characters (runtime/local-router.js,
+      // MAX_TOOL_CHARS), and the full brief serialises to about 15,000, so the model used
+      // to receive roughly 15 of the 36 items and rightly reported the list as truncated.
+      // One line per item — key, rule, a short title — carries all four groups, counts and
+      // all, in about 3,000 characters.
       const groups = {};
       const counts = {};
       const missing = [];
       for (const name of GROUPS) {
         const items = brief.groups && Array.isArray(brief.groups[name]) ? brief.groups[name] : null;
-        groups[name] = items || [];
+        groups[name] = items
+          ? items.map((item) => `${item.key}|${item.rule}|${String(item.summary || '').slice(0, 32)}`)
+          : [];
         counts[name] = items ? items.length : null;
         if (!items) missing.push(name);
       }
       return {
-        ...brief,
+        board: { id: selected.id, name: selected.name },
         counts,
         groups,
         coverage: missing.length
           ? 'No data for ' + missing.join(', ') + '. Say you have no data for those groups rather than reporting zero.'
-          : 'All four groups are included with their items.'
+          : 'All four groups are included with their items, one line each as key|rule|title.'
       };
     }
   });
