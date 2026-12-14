@@ -610,6 +610,9 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
     const maxSteps = Math.min(spec.max_steps || network.config.max_steps || 12, ctx.maxSteps || Infinity);
 
     let finalText = "";
+    // Which path supplied the text in the bubble. This is the one fact the badge is painted
+    // from, so the label and the body can never disagree.
+    let answerSource = "model";
     for (let step = 0; step < maxSteps; step++) {
       if (isTopFrontMan) {
         applyPendingSteering(ctx.turnControl, (text) => messages.push({ role: "user", content: text }));
@@ -683,12 +686,13 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
           llm.chat({ model, messages, tools: toolSchemas, origin, parentSpan: agentSpan, onContentDelta: isTopFrontMan ? (t) => ctx.onAnswerDelta?.(t) : undefined, signal }));
         const retried = retry?.value?.content || "";
         trace.note("model_retry", { parent: agentSpan, origin, reason: "the first answer was not prose a visitor can read" });
-        if (!unusable(retried)) finalText = retried;
+        if (!unusable(retried)) { finalText = retried; answerSource = "model"; }
       } catch (retryError) {
         trace.note("model_retry", { parent: agentSpan, origin, reason: "the retry failed", error: String(retryError?.message || retryError) });
       }
     }
     if (unusable(finalText)) {
+      answerSource = usableBrief ? "page" : "plain";
       finalText = usableBrief
         ? briefText
         : "I could not turn that into a plain answer just now \u2014 ask me again, or turn the site's model off and the page's rules will answer.";
@@ -701,7 +705,8 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
       const body = finalText.replace(/^\s*Needs action:[^\n]*\n*/i, "").trim();
       finalText = body ? `${countLine}\n\n${body}` : countLine;
     }
-    trace.end(agentSpan, { answerChars: finalText.length });
+    trace.note("answer_source", { parent: agentSpan, origin, source: answerSource });
+    trace.end(agentSpan, { answerChars: finalText.length, answerSource });
     return finalText;
   } catch (err) {
     trace.fail(agentSpan, err);
@@ -754,4 +759,4 @@ async function dispatchRest(ctx, entry, args, parentSpan) {
     trace.fail(span, err);
     return `Error calling ${url}: ${err.message}`;
   }
-                                                      }
+}
