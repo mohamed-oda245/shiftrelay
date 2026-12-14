@@ -609,9 +609,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (ev.kind === "model_call") {
         // A model call that returned without error counts as a model step that ran, whether or
         // not the page used its words and whether or not the provider named the model.
-        if (ev.routeKind !== "browser-rules" && ev.routeKind !== "site-busy") {
+        // A call that came back busy is still a call that was made: the visitor's page
+        // reached the route and the route refused. Only the browser-rules route means no
+        // call was attempted at all.
+        if (ev.routeKind !== "browser-rules") {
           modelCallHappened = true;
-          if (ev.status !== "error") modelCallOk = true;
+          if (ev.status !== "error" && ev.routeKind !== "site-busy") modelCallOk = true;
         }
         if (ev.status !== "error" && ev.routeKind !== "browser-rules" && ev.routeKind !== "site-busy") sawModelAnswer = true;
         const badge = root.querySelector(".ns-llmbadge");
@@ -791,10 +794,10 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         paintBadge("model");
       } else if (answerState === "no-model") {
         setBadge("rules", modelOn
-          ? "No model call was made for this answer: the page's own rules wrote it."
+          ? "No model call was attempted for this answer; the page's own rules wrote it."
           : "The site's model is off, so the page's own rules wrote this answer.");
       } else if (answerState === "tried-failed") {
-        setBadge("rules", "The model was tried and did not answer; this answer was written from the site's own rules.");
+        setBadge("rules", "The model was called and did not answer; the page's own rules wrote this answer.");
       } else {
         setBadge("rules", "The model ran the steps; this answer was written from the site's own rules.");
       }
