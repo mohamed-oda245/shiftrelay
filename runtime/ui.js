@@ -548,6 +548,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   const siteModelOn = () => !!(engine.top && engine.top.llm && engine.top.llm.rulesOnly === false);
   let lastModelRun = "none"; // "real" | "rules" | "fellback"
   let sawModelAnswer = false; // a model call this turn returned a verified answer, even if the page did not use its words
+  let modelCallHappened = false; // a model call this turn reached a provider at all, whatever came back
+  let modelCallOk = false; // ... and returned without an error
   // The badge is painted from this and nothing else: the runner records which path supplied
   // the text it returned, so the label and the bubble cannot disagree.
   let answerSource = "";
@@ -607,6 +609,10 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (ev.kind === "model_call") {
         // A model call that returned without error counts as a model step that ran, whether or
         // not the page used its words and whether or not the provider named the model.
+        if (ev.routeKind !== "browser-rules" && ev.routeKind !== "site-busy") {
+          modelCallHappened = true;
+          if (ev.status !== "error") modelCallOk = true;
+        }
         if (ev.status !== "error" && ev.routeKind !== "browser-rules" && ev.routeKind !== "site-busy") sawModelAnswer = true;
         const badge = root.querySelector(".ns-llmbadge");
         // The badge is painted once, from the answer state, after the answer is rendered. This
@@ -721,6 +727,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     currentBot = null;
     lastModelRun = "none";
     sawModelAnswer = false;
+    modelCallHappened = false;
+    modelCallOk = false;
     answerSource = "";
     // Tell the agent which board the visitor is looking at, so a question that names none
     // is answered for the selected board instead of being hedged across the demo boards.
@@ -753,16 +761,19 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       // The one input is the text that is about to be rendered: the page's own answer carries
       // its own closing sentence, a model's answer does not. The runner's answerSource only
       // separates the two cases the text cannot show (model off, and the plain apology).
+      // Four states, from the trace of this answer and the text it produced, never from the
+      // toggle alone: the toggle says a model may answer, not that one did.
       const modelOn = siteModelOn();
-      const answerState = !modelOn
-        ? "off-answer"
-        : answerSource === "plain"
-          ? "plain"
-          : fromRules ? "page" : "model";
+      const answerState = !modelOn || !modelCallHappened
+        ? "no-model"          // 1 (off) and 2 (on, nothing called): the rules wrote it
+        : !modelCallOk
+          ? "tried-failed"    // the call was made and errored
+          : fromRules ? "ran-rules" : "model";
       if (fromRules) {
-        const said = answerState === "off-answer"
+        // State 1 and 2 keep the strong sentence the page wrote: no model was used.
+        const said = answerState === "no-model"
           ? "no language model was used for this answer"
-          : answerState === "plain"
+          : answerState === "tried-failed"
             ? "the model was tried and did not answer; this answer was written from the site's own rules"
             : "the model ran the steps; this answer was written from the site's own rules";
         clean = clean.replace(/no language model was used for this answer/i, said);
@@ -778,9 +789,11 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       // Painted from the value computed above, next to the sentence.
       if (answerState === "model") {
         paintBadge("model");
-      } else if (answerState === "off-answer") {
-        paintBadge("off-answer");
-      } else if (answerState === "plain") {
+      } else if (answerState === "no-model") {
+        setBadge("rules", modelOn
+          ? "No model call was made for this answer: the page's own rules wrote it."
+          : "The site's model is off, so the page's own rules wrote this answer.");
+      } else if (answerState === "tried-failed") {
         setBadge("rules", "The model was tried and did not answer; this answer was written from the site's own rules.");
       } else {
         setBadge("rules", "The model ran the steps; this answer was written from the site's own rules.");
@@ -2067,4 +2080,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
+    }
