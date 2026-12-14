@@ -12,7 +12,7 @@
 import { ChatMessageType, filterSlyData, allowedDownstreamSly, parseExternalAgent } from "./kernel.js";
 import { actionContext, proposalRefs } from "./actions.js";
 import { parseAgentResponse, agentPresentationContext, normalizePresentation, consolidateIntakePresentations } from "./cruse.js";
-import { formatBriefAnswer } from "./local-router.js";
+import { formatBriefAnswer, formatCountLine } from "./local-router.js";
 import { applyPendingSteering, runInterruptibleModelCall } from "./turn-control.js";
 import { assertModelForRouter, effectiveModel } from "./model.js";
 import { RemoteRegistry } from "./remote.js";
@@ -666,16 +666,18 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
     const toolMsgs = messages.filter((m) => m.role === "tool");
     const briefText = toolMsgs.length ? formatBriefAnswer(toolMsgs, userText) : "";
     const usableBrief = briefText && !/I could not read that board just now/.test(briefText);
+    // The guard rejects only what must never reach a reader: nothing at all, machine output,
+    // or an error string. The four counts are the page's own line, rendered below from the
+    // brief, so a model answer is no longer rejected for writing them in its own words.
     const unusable = (text) => !String(text || "").trim()
       || machineOutput(text)
-      || toolErrorOutput(text)
-      || Boolean(usableBrief && !/^\s*Needs action:/i.test(String(text)));
+      || toolErrorOutput(text);
     // One retry before the page's own words take the turn. Asking again in plain words is
     // cheap, and a model that answered with JSON, with a tool error, or with no count line
     // often answers properly the second time. The retry's answer goes through the same guard.
     if (unusable(finalText)) {
       messages.push({ role: "assistant", content: finalText || "" });
-      messages.push({ role: "user", content: "Answer the visitor in plain prose. Open with the four-count line from the brief, then the items of the group asked about. Never reply with JSON, with an error message or with a tool name." });
+      messages.push({ role: "user", content: "Answer the visitor in plain prose about the items in the brief. Never reply with JSON, with an error message or with a tool name." });
       try {
         const retry = await runInterruptibleModelCall(isTopFrontMan ? ctx.turnControl : null, (signal) =>
           llm.chat({ model, messages, tools: toolSchemas, origin, parentSpan: agentSpan, onContentDelta: isTopFrontMan ? (t) => ctx.onAnswerDelta?.(t) : undefined, signal }));
@@ -690,6 +692,14 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
       finalText = usableBrief
         ? briefText
         : "I could not turn that into a plain answer just now \u2014 ask me again, or turn the site's model off and the page's rules will answer.";
+    }
+    // The four counts are the page's own line, taken from the brief and written here in both
+    // modes, so the headline is never something a model wrote and never changes shape with
+    // the state. A count line the model wrote itself is dropped first, so there is only one.
+    const countLine = formatCountLine(toolMsgs);
+    if (countLine) {
+      const body = finalText.replace(/^\s*Needs action:[^\n]*\n*/i, "").trim();
+      finalText = body ? `${countLine}\n\n${body}` : countLine;
     }
     trace.end(agentSpan, { answerChars: finalText.length });
     return finalText;
@@ -744,4 +754,4 @@ async function dispatchRest(ctx, entry, args, parentSpan) {
     trace.fail(span, err);
     return `Error calling ${url}: ${err.message}`;
   }
-}
+                                                      }
