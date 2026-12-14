@@ -228,7 +228,7 @@ function updateHeading() {
   const option = $('#board') && $('#board').selectedOptions[0];
   if (!heading || !option) return;
   const name = option.textContent.replace(/\s*\(\d+ issues\)$/, '');
-  heading.textContent = `Ask ShiftRelay about ${name}`;
+  heading.textContent = `Ask tasleem about ${name}`;
 }
 
 // The sentence under the board follows the board: real data and demo data must not be
