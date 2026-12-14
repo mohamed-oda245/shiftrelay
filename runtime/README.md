@@ -50,6 +50,8 @@ Edited files. Each one has a line near its top saying that it was changed:
   are shown one at a time.
 - `cruse.js` accepts CRUSE replies without code fences and merges forms from several
   agents into one. It also tells agents about the `render_cruse` tool.
+- `ui.js` drops a reasoning block, and any bare think tag, before an answer is displayed,
+  so a reasoning model's thinking never prints in the chat bubble. Local patch.
 - `ui.js` shows a time picker for `format: "time"` fields and option labels from
   `x-ui.enumLabels`. It groups radio buttons under a legend and links each field to its
   description for screen readers. The ⚙ AI model settings panel lists hosted Otari first,
