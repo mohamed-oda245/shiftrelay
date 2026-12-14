@@ -3,6 +3,7 @@ import { buildBrief, createStore } from './shiftbrief.js';
 const store = createStore();
 const boards = store.listBoards();
 const byId = new Map(boards.map((b) => [b.id, b]));
+const GROUPS = ['needs_action', 'waiting_on', 'at_risk', 'changed'];
 
 // A caller may name a board loosely: "jira_snapshot", "snapshot", "the Jira board", or the
 // board's own title. Resolve those to the published board, and fall back to the first board
@@ -21,28 +22,40 @@ function resolveBoard(requested) {
 export function registerActions(actions) {
   actions.register({
     name: 'get_shift_brief',
-    description: 'Read the current deterministic handover brief for one of the boards this page publishes: the real anonymous Jira snapshot or one of the two fictional demo boards. Call when the visitor asks what needs action, is waiting, at risk or changed this shift. Use a board id from the enum. This does not read or write a live Jira.',
+    description: 'Read the current deterministic handover brief for one of the boards this page publishes: the real anonymous Jira snapshot or one of the two fictional demo boards. Returns all four groups with their items and counts on every call. Call when the visitor asks what needs action, is waiting, at risk or changed this shift. Use a board id from the enum. This does not read or write a live Jira.',
     effect: 'read',
     inputSchema: {
       type: 'object', additionalProperties: false,
       required: ['board'],
       properties: {
         board: { type: 'string', enum: boards.map((board) => board.id), description: 'Board ID: jira-snapshot, clinic-ops or release-4-2.' },
-        bucket: { type: 'string', enum: ['needs_action', 'waiting_on', 'at_risk', 'changed'], description: 'Optional: return only this group. Pass the group the question asks about so the reply stays small enough to read in one go.' },
         shift_hours: { type: 'number', minimum: 1, maximum: 72, description: 'Optional shift duration in hours.' }
       }
     },
-    execute: ({ board, shift_hours, bucket }) => {
+    execute: ({ board, shift_hours }) => {
       const selected = resolveBoard(board);
       const brief = buildBrief(store.getBoard(selected.id), { thresholds: shift_hours ? { shiftHours: shift_hours } : {} });
-      const wanted = String(bucket || '').trim();
-      if (!wanted || !brief.groups || !Object.prototype.hasOwnProperty.call(brief.groups, wanted)) return brief;
-      // One bucket keeps the reply inside the route's per-message clamp, so the model
-      // reads the items themselves instead of a brief cut off after the counts.
-      // Every count stays. The chat header sums counts to state the board total, so a
-      // trimmed counts object made that header say "36 items in the brief" on a 40-item
-      // board while the page said 40. Only the items are trimmed.
-      return { ...brief, groups: { [wanted]: brief.groups[wanted] } };
+      // Every group goes to the model on every call. A payload carrying one group let the
+      // model report the groups it was not given as empty, which contradicted the counts
+      // printed on the page. A group the brief cannot supply gets a null count and a line
+      // in coverage, so the answer has to say it has no data rather than report zero.
+      const groups = {};
+      const counts = {};
+      const missing = [];
+      for (const name of GROUPS) {
+        const items = brief.groups && Array.isArray(brief.groups[name]) ? brief.groups[name] : null;
+        groups[name] = items || [];
+        counts[name] = items ? items.length : null;
+        if (!items) missing.push(name);
+      }
+      return {
+        ...brief,
+        counts,
+        groups,
+        coverage: missing.length
+          ? 'No data for ' + missing.join(', ') + '. Say you have no data for those groups rather than reporting zero.'
+          : 'All four groups are included with their items.'
+      };
     }
   });
 }
