@@ -554,7 +554,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     off: "\u25cf the site's model is off \u00b7 the page's rules will answer",
     "on-idle": "\u25cf the site's model will answer",
     model: "\u25cf the site's model wrote this",
-    rules: "\u25cf the page's rules wrote this \u00b7 the site's model did not answer",
+    rules: "\u25cf the page's rules wrote this \u00b7 the model did not write it",
     busy: "\u25cf the site's model is busy \u00b7 try again in a moment"
   };
   const setBadge = (state, title) => {
@@ -2049,4 +2049,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-        }
+      }
