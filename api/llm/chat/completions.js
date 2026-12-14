@@ -22,8 +22,12 @@
 // the allowance that real visitors need.
 
 const UPSTREAM = "https://api.groq.com/openai/v1/chat/completions";
-const PRIMARY = process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
-const SECONDARY = process.env.GROQ_MODEL_FALLBACK || "openai/gpt-oss-20b";
+// A model that answers beats a model that is better on paper. qwen/qwen3.8-27b was the
+// default primary and it failed upstream on every call, so every answer came back on the
+// fallback and a rate-limited fallback turned into a 503 for the visitor. gpt-oss-20b is the
+// default primary now; qwen stays as the fallback, and both can still be overridden by env.
+const PRIMARY = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+const SECONDARY = process.env.GROQ_MODEL_FALLBACK || "qwen/qwen3.8-27b";
 // A real answer runs past 200 tokens, and the page throws away any turn the route cuts
 // short (finish_reason length) and answers from its own rules instead. That is what made
 // every model turn end as "the site's model did not answer". 1200 fits a full brief answer
