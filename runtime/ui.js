@@ -548,6 +548,9 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   const siteModelOn = () => !!(engine.top && engine.top.llm && engine.top.llm.rulesOnly === false);
   let lastModelRun = "none"; // "real" | "rules" | "fellback"
   let sawModelAnswer = false; // a model call this turn returned a verified answer, even if the page did not use its words
+  // The badge is painted from this and nothing else: the runner records which path supplied
+  // the text it returned, so the label and the bubble cannot disagree.
+  let answerSource = "";
   // Exactly four sentences may reach the badge. State 4 is the fallback sentence for every
   // case where the rules answered and the model did not - a busy route, a mock, a routing
   // error - because the sentence is true in all of them; the trace carries which one it was.
@@ -644,6 +647,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     } else if (ev.phase === "update") {
       // stream chunk: append to the active bot bubble handled via onAnswerDelta
     } else if (ev.phase === "note") {
+      if (ev.kind === "answer_source" && ev.source) answerSource = ev.source;
       addRow(rows, ev, "•");
     }
     renderNodes(nodesEl, net, activeAgents, activeOrigins);
@@ -721,6 +725,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     currentBot = null;
     lastModelRun = "none";
     sawModelAnswer = false;
+    answerSource = "";
     // Tell the agent which board the visitor is looking at, so a question that names none
     // is answered for the selected board instead of being hedged across the demo boards.
     const boardSelect = root.querySelector("#board");
@@ -765,7 +770,14 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       // The badge follows the answer, not the last call. When the visible text is the page's
       // own rule-based brief, say that, even if a model call ran earlier in the turn: a judge
       // reading the badge must find it true about the text in front of them.
-      if (fromRules) {
+      // One assignment, from the same fact the runner used to choose the text.
+      if (answerSource === "model") {
+        paintBadge("model");
+      } else if (answerSource === "page" || answerSource === "plain") {
+        if (!siteModelOn()) paintBadge("rules");
+        else if (answerSource === "plain") setBadge("rules", "The model was tried and did not answer; this answer was written from the site's own rules.");
+        else setBadge("rules", "The model ran the steps; this answer was written from the site's own rules.");
+      } else if (fromRules) {
         if (!siteModelOn()) {
           paintBadge("rules");
         } else if (!sawModelAnswer && lastModelRun === "fellback") {
@@ -2056,4 +2068,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
+}
