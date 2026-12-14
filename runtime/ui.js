@@ -1697,8 +1697,9 @@ function visibleText(s) {
   return unwrapAaosa(stripReasoning(out));
 }
 
-// A reasoning model can print its thinking before the answer, sometimes without the
-// opening tag. Drop that block and any stray think tag so the bubble shows the answer.
+// Local patch, not upstream nsdeploy: a reasoning model can print its thinking before the
+// answer, sometimes without the opening tag. Drop that block and any stray think tag so the
+// bubble shows the answer. See README.md in this folder.
 function stripReasoning(s) {
   return s
     .replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, "")
@@ -2033,4 +2034,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-                     }
+}
