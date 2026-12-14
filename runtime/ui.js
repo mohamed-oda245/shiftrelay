@@ -601,6 +601,9 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (ev.kind === "agent" && ev.agent) activeAgents.delete(ev.agent);
       // Authoritative badge: derived from what the LLM endpoint actually returned.
       if (ev.kind === "model_call") {
+        // A model call that returned without error counts as a model step that ran, whether or
+        // not the page used its words and whether or not the provider named the model.
+        if (ev.status !== "error" && ev.routeKind !== "browser-rules" && ev.routeKind !== "site-busy") sawModelAnswer = true;
         const badge = root.querySelector(".ns-llmbadge");
         if (badge) {
           if (ev.routeKind === "site-busy") {
