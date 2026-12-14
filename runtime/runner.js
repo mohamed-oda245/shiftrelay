@@ -717,9 +717,13 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
         return typeof inner === "string" ? inner.trim() : t;
       } catch { return t; }
     };
+    // Compare on the words, not the punctuation: a delegated agent hands the brief back with
+    // its own markdown and line breaks, and the front agent may pass it on unchanged.
+    const norm = (t) => String(t || "").replace(/[*_`#>]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
     const bodyText = finalText.replace(/^\s*Needs action:[^\n]*\n*/i, "").trim();
-    const fromTool = toolMsgs.map((m) => unwrap(m.content)).filter(Boolean)
-      .some((t) => t === bodyText || (t.length > 80 && bodyText.includes(t)));
+    const bodyNorm = norm(bodyText);
+    const fromTool = bodyNorm.length > 40 && toolMsgs.map((m) => norm(unwrap(m.content))).filter(Boolean)
+      .some((t) => t === bodyNorm || t.includes(bodyNorm.slice(0, 120)) || bodyNorm.includes(t.slice(0, 120)));
     if (fromTool) answerSource = "page";
     trace.note("answer_source", { parent: agentSpan, origin, source: answerSource });
     trace.end(agentSpan, { answerChars: finalText.length, answerSource });
