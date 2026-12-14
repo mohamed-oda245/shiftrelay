@@ -734,7 +734,22 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       }
       if (!result) throw new Error("The agent turn ended without a result.");
       turnStatusController.finalAnswerStarted();
-      const clean = visibleText(result.text);
+      let clean = visibleText(result.text);
+      // The rules sentence is only true when no model ran at all. With the model on, the
+      // steps did run and only the words came from the rules, so say that instead: a badge
+      // or a sentence that denies the model while the Developer panel shows its calls is a
+      // claim the reader can disprove on the same screen.
+      const fromRules = /no language model was used for this answer/i.test(clean);
+      if (fromRules && (siteModelOn() || lastModelRun !== "rules")) {
+        const said = !siteModelOn()
+          ? "no language model was used for this answer"
+          : lastModelRun === "fellback"
+            ? "the model was tried and did not answer; this answer was written from the site's own rules"
+            : lastModelRun === "real"
+              ? "the model ran the steps; this answer was written from the site's own rules"
+              : "this answer was written from the site's own rules";
+        clean = clean.replace(/no language model was used for this answer/i, said);
+      }
       // Always show the cleaned text — never the raw answer or retained streamed text
       // (which could be an AAOSA envelope / cruse-ui JSON). Empty is fine: widgets carry the turn.
       if (!currentBot) currentBot = addBubble(msgs, "bot", clean);
@@ -743,13 +758,13 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       // The badge follows the answer, not the last call. When the visible text is the page's
       // own rule-based brief, say that, even if a model call ran earlier in the turn: a judge
       // reading the badge must find it true about the text in front of them.
-      if (/no language model was used for this answer/i.test(clean)) {
-        if (lastModelRun === "fellback") {
-          paintBadge("fellback");
-        } else if (!siteModelOn()) {
+      if (fromRules) {
+        if (!siteModelOn()) {
           paintBadge("rules");
+        } else if (lastModelRun === "fellback") {
+          setBadge("rules", "The model was tried and did not answer; this answer was written from the site's own rules.");
         } else {
-          setBadge("rules", "This text came from the site's own brief rules. A model may have chosen the tools; it did not write this text.");
+          setBadge("rules", "The model ran the steps; this answer was written from the site's own rules.");
         }
       }
       renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);
@@ -2034,4 +2049,4 @@ function updateRow(rows, ev) {
 
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
+        }
