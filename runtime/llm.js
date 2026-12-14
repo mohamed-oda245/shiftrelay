@@ -260,6 +260,24 @@ export class LlmClient {
         && !response.ok
         && String(text || "").trim()
         && (response.headers.get("Content-Type") || "").startsWith("text/plain");
+      // A canned question ("what needs action", "what is at risk") is answered exactly by
+      // the page's own rules, so it must not spend a provider call: with a free-tier ceiling
+      // every wasted call is a visitor who then reads a busy sentence.
+      if (this.publisherFunded && isCannedQuestion(messages)) {
+        const local = await localRouter.chat({ messages, tools: tools || [], onContentDelta, signal: turnSignal });
+        const ruled = !localRouter.modelWasModel;
+        this.trace?.end(span, {
+          finishReason: local.finishReason,
+          contentChars: local.content.length,
+          toolCalls: local.toolCalls.map((t) => t.function.name),
+          usage: local.usage,
+          mock: false,
+          verifiedReal: !ruled,
+          respModel: local.model,
+          routeKind: ruled ? "browser-rules" : "browser-local",
+        });
+        return local;
+      }
       let resp = await postOnce();
       let refusal = resp.ok ? "" : await resp.clone().text().catch(() => "");
       if (isSiteBusy(resp, refusal)) {
@@ -325,12 +343,12 @@ export class LlmClient {
           // Nothing has been read yet: hand back the rule-based tool call so the next turn
           // answers from the brief, never from the provider's error.
           this.trace?.update(span, { fallback: "rule-based plan", reason: String(err && err.message || err).slice(0, 200) });
-          this.trace?.end(span, { finishReason: "tool_calls", toolCalls: ruled.toolCalls.map((t) => t.function.name), mock: false, verifiedReal: false, respModel: ruled.model, routeKind: "browser-rules" });
+          this.trace?.end(span, { finishReason: "tool_calls", toolCalls: ruled.toolCalls.map((t) => t.function.name), mock: false, verifiedReal: false, respModel: ruled.model, routeKind: "browser-rules", providerRefused: true });
           return ruled;
         }
         if (ruled && ruled.content) {
           this.trace?.update(span, { fallback: "rule-based answer", reason: String(err && err.message || err).slice(0, 200) });
-          this.trace?.end(span, { finishReason: "stop", contentChars: ruled.content.length, mock: false, verifiedReal: false, respModel: ruled.model, routeKind: "browser-rules" });
+          this.trace?.end(span, { finishReason: "stop", contentChars: ruled.content.length, mock: false, verifiedReal: false, respModel: ruled.model, routeKind: "browser-rules", providerRefused: true });
           if (onContentDelta) onContentDelta(ruled.content);
           return ruled;
         }
@@ -351,6 +369,7 @@ export class LlmClient {
               verifiedReal: !ruled,
               respModel: local.model,
               routeKind: ruled ? "browser-rules" : "browser-local",
+              providerRefused: true,
             });
             return local;
           } catch (localError) {
@@ -496,4 +515,14 @@ export class LlmClient {
     if (piece.id) slots.byId.set(piece.id, slot);
     return slot;
   }
+}
+
+// A canned question names one of the brief's four groups and asks nothing else. The page's
+// own rules answer it exactly, so the provider is not called for it.
+export function isCannedQuestion(messages) {
+  const last = [...(messages || [])].reverse().find((m) => m && m.role === "user");
+  const text = String((last && last.content) || "").trim();
+  if (!text || text.length > 160) return false;
+  if (/untouched|longest|summar|recommend|should|next shift|write|draft|explain why|compare/i.test(text)) return false;
+  return /needs action|waiting on|at risk|changed this shift|what changed/i.test(text);
 }
