@@ -615,8 +615,17 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
         applyPendingSteering(ctx.turnControl, (text) => messages.push({ role: "user", content: text }));
       }
       const onContentDelta = isTopFrontMan ? (t) => ctx.onAnswerDelta?.(t) : undefined;
-      const attempt = await runInterruptibleModelCall(isTopFrontMan ? ctx.turnControl : null, (signal) =>
+      const callModel = () => runInterruptibleModelCall(isTopFrontMan ? ctx.turnControl : null, (signal) =>
         llm.chat({ model, messages, tools: toolSchemas, origin, parentSpan: agentSpan, onContentDelta, signal }));
+      // One retry on a failed call. A local model that fails once usually answers the second
+      // time, and the difference is the model's own answer against the page's own words.
+      let attempt;
+      try {
+        attempt = await callModel();
+      } catch (firstError) {
+        trace.note("model_retry", { parent: agentSpan, origin, reason: "the model call failed", error: String(firstError?.message || firstError) });
+        attempt = await callModel();
+      }
       if (attempt.interrupted) {
         step -= 1; // steering retries the same model step; it is not an agent step
         continue;
@@ -657,7 +666,27 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
     const toolMsgs = messages.filter((m) => m.role === "tool");
     const briefText = toolMsgs.length ? formatBriefAnswer(toolMsgs, userText) : "";
     const usableBrief = briefText && !/I could not read that board just now/.test(briefText);
-    if (!finalText.trim() || machineOutput(finalText) || (usableBrief && !/^\s*Needs action:/i.test(finalText))) {
+    const unusable = (text) => !String(text || "").trim()
+      || machineOutput(text)
+      || toolErrorOutput(text)
+      || Boolean(usableBrief && !/^\s*Needs action:/i.test(String(text)));
+    // One retry before the page's own words take the turn. Asking again in plain words is
+    // cheap, and a model that answered with JSON, with a tool error, or with no count line
+    // often answers properly the second time. The retry's answer goes through the same guard.
+    if (unusable(finalText)) {
+      messages.push({ role: "assistant", content: finalText || "" });
+      messages.push({ role: "user", content: "Answer the visitor in plain prose. Open with the four-count line from the brief, then the items of the group asked about. Never reply with JSON, with an error message or with a tool name." });
+      try {
+        const retry = await runInterruptibleModelCall(isTopFrontMan ? ctx.turnControl : null, (signal) =>
+          llm.chat({ model, messages, tools: toolSchemas, origin, parentSpan: agentSpan, onContentDelta: isTopFrontMan ? (t) => ctx.onAnswerDelta?.(t) : undefined, signal }));
+        const retried = retry?.value?.content || "";
+        trace.note("model_retry", { parent: agentSpan, origin, reason: "the first answer was not prose a visitor can read" });
+        if (!unusable(retried)) finalText = retried;
+      } catch (retryError) {
+        trace.note("model_retry", { parent: agentSpan, origin, reason: "the retry failed", error: String(retryError?.message || retryError) });
+      }
+    }
+    if (unusable(finalText)) {
       finalText = usableBrief
         ? briefText
         : "I could not turn that into a plain answer just now \u2014 ask me again, or turn the site's model off and the page's rules will answer.";
@@ -668,6 +697,13 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
     trace.fail(agentSpan, err);
     throw err;
   }
+}
+
+// True when the text is a tool error the model echoed. An error is not an answer: it belongs
+// in the Developer panel, not in the bubble the visitor reads.
+function toolErrorOutput(text) {
+  const t = String(text || "").trim();
+  return /^Error from tool '/i.test(t) || /^Error: /i.test(t);
 }
 
 // True when a model's final text is machine output rather than prose for a reader.
