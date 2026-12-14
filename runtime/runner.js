@@ -650,12 +650,17 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
     // A model answer is untrusted input to the renderer, exactly like a network payload.
     // Machine output (a JSON blob) is never shown, and neither is an answer that skips the
     // count line the brief requires: the page's own words carry the turn instead, and the
-    // badge says the model did not write this text.
+    // badge says the model did not write this text. That holds even when there is no brief
+    // to fall back to: the substitution used to run only when a brief was usable, so a
+    // model that answered without calling a tool sent its raw JSON straight to the reader.
+    // A plain sentence carries that turn instead.
     const toolMsgs = messages.filter((m) => m.role === "tool");
     const briefText = toolMsgs.length ? formatBriefAnswer(toolMsgs, userText) : "";
     const usableBrief = briefText && !/I could not read that board just now/.test(briefText);
     if (!finalText.trim() || machineOutput(finalText) || (usableBrief && !/^\s*Needs action:/i.test(finalText))) {
-      if (usableBrief) finalText = briefText;
+      finalText = usableBrief
+        ? briefText
+        : "I could not turn that into a plain answer just now \u2014 ask me again, or turn the site's model off and the page's rules will answer.";
     }
     trace.end(agentSpan, { answerChars: finalText.length });
     return finalText;
