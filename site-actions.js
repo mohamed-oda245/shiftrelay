@@ -68,8 +68,13 @@ export function registerActions(actions) {
         counts[name] = items ? items.length : null;
         if (!items) missing.push(name);
       }
+      // The board totals the page itself prints, so a question about how many issues were
+      // read can be answered from the payload instead of inferred from the four counts.
+      const read = Array.isArray(store.getBoard(selected.id).issues) ? store.getBoard(selected.id).issues.length : null;
+      const kept = GROUPS.reduce((n, name) => n + (typeof counts[name] === 'number' ? counts[name] : 0), 0);
       return {
         board: { id: selected.id, name: selected.name },
+        totals: { read, kept, none: typeof read === 'number' ? read - kept : null },
         counts,
         groups,
         coverage: missing.length
