@@ -56,6 +56,11 @@ const DELTA_LABELS = { new: 'new', moved: 'status changed', closed: 'closed', re
 
 let sb = null;
 let boardId = null;
+// The live board, when the site's own server route can read Jira. Null means the page is on the
+// published snapshot, and the page says so rather than pretending.
+let liveBrief = null;
+let liveInfo = null;
+const LIVE_ID = 'live-jira';
 let lastBrief = null;
 const expanded = new Set();
 let messageCount = 0;
@@ -194,6 +199,19 @@ async function generate({ quiet = false } = {}) {
   const btn = $('#generate');
   btn.disabled = true;
   try {
+    // The live board is rendered from the server route's answer; the demo boards still run
+    // through the MCP tool table in this page.
+    if (boardId === LIVE_ID) {
+      if (!liveBrief) {
+        liveInfo = await loadLive();
+        liveBrief = liveInfo.ok ? liveInfo.brief : null;
+        liveStatusLine();
+      }
+      if (!liveBrief) throw new Error(liveInfo ? liveInfo.reason : 'the live read is not available');
+      renderBrief(liveBrief);
+      renderMeasured(liveBrief);
+      return;
+    }
     const brief = await call('get_shift_brief', { board: boardId });
     renderBrief(brief);
     renderDelta(await call('get_delta_since_last_handover', { board: boardId }));
@@ -207,13 +225,53 @@ async function generate({ quiet = false } = {}) {
   }
 }
 
+// Ask the site's own server route for the live board. The route holds the Jira token; this page
+// never sees it. Any failure leaves liveBrief null and the snapshot stays on screen.
+async function loadLive() {
+  try {
+    const res = await fetch('/api/jira/brief', { headers: { accept: 'application/json' } });
+    const body = await res.json();
+    if (!res.ok || !body || body.live !== true) {
+      return { ok: false, reason: (body && body.reason) || `the route answered ${res.status}` };
+    }
+    const brief = {
+      board: { id: LIVE_ID, name: body.board?.name || 'ShiftRelay Ops', source: 'jira' },
+      generated_at: body.generated_at,
+      shift_hours: 8,
+      thresholds: body.thresholds,
+      counts: body.counts,
+      groups: body.groups
+    };
+    return { ok: true, brief, issues: body.issues, matched: body.matched, unmatched: body.unmatched, base: body.board?.base_url, project: body.board?.project };
+  } catch (err) {
+    return { ok: false, reason: 'the live route could not be reached' };
+  }
+}
+
+function liveStatusLine() {
+  const line = document.querySelector('#live-status');
+  if (!line) return;
+  if (liveInfo && liveInfo.ok) {
+    const c = liveInfo.brief.counts || {};
+    line.textContent = `Live from ${liveInfo.base} (project ${liveInfo.project}), read at ${new Date(liveInfo.brief.generated_at).toLocaleTimeString()}: ${liveInfo.issues} issues, ${c.needs_action || 0} need action, ${c.waiting_on || 0} waiting, ${c.at_risk || 0} at risk, ${c.changed || 0} changed, ${liveInfo.unmatched} matched no rule.`;
+    line.dataset.live = 'yes';
+  } else {
+    line.textContent = `Live read unavailable right now (${liveInfo ? liveInfo.reason : 'not tried'}). The board below is the 12 Dec 2026 snapshot, not a live read.`;
+    line.dataset.live = 'no';
+  }
+}
+
 async function init() {
   sb = await connect({ onMessage: renderConsole });
   const { boards } = await call('list_boards');
   const select = $('#board');
   select.textContent = '';
+  liveInfo = await loadLive();
+  liveBrief = liveInfo.ok ? liveInfo.brief : null;
+  if (liveBrief) select.append(el('option', { value: LIVE_ID, text: `${liveBrief.board.name} (live from Jira Cloud, ${liveInfo.issues} issues)` }));
   for (const b of boards) select.append(el('option', { value: b.id, text: `${b.name} (${b.issues} issues)` }));
-  boardId = boards[0].id;
+  boardId = liveBrief ? LIVE_ID : boards[0].id;
+  liveStatusLine();
   updateHeading();
   $('#board-desc').textContent = boards[0].description;
     updateCaption();
@@ -228,7 +286,7 @@ function updateHeading() {
   const option = $('#board') && $('#board').selectedOptions[0];
   if (!heading || !option) return;
   const name = option.textContent.replace(/\s*\(\d+ issues\)$/, '');
-  heading.textContent = `Ask ShiftRelay about ${name}`;
+  heading.textContent = `Ask tasleem about ${name}`;
 }
 
 // The sentence under the board follows the board: real data and demo data must not be
@@ -236,6 +294,11 @@ function updateHeading() {
 function updateCaption() {
   const pill = $('#sample-pill');
   const note = document.querySelector('#board-note');
+  if (boardId === LIVE_ID) {
+    if (pill) pill.textContent = 'Live read from Jira Cloud, through this site\'s own server route';
+    if (note) note.textContent = 'Read now from the demo project on Jira Cloud. The API token stays server-side; this page only ever receives the brief.';
+    return;
+  }
   const real = boardId === 'jira-snapshot';
   if (pill) pill.textContent = real ? 'Real anonymous Jira snapshot, taken 12 Dec 2026' : 'Fictional demo board';
   if (note) {
