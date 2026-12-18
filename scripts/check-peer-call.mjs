@@ -68,7 +68,7 @@ try {
   const firstItem = rendered.text.split("\n").map((line) => line.trim()).filter(Boolean).find((line) => /^[A-Z][A-Z0-9]+-\d+ ·/.test(line));
 
   if (!bridge) await fail("no bridge line in the trace, so the brief action was never sent");
-  if (!validated || !/brief action declared/.test(validated)) await fail("the network validated without a declared brief action");
+  if (!validated || !/brief action (declared by the brief agent|inherited from actions\.agentTools)/.test(validated)) await fail("the network validated without a brief action the agent can reach");
   if (!firstItem) await fail("four groups rendered but no item appeared in the first group");
 
   console.log(`PASS ${callerUrl} board=${board}`);
