@@ -56,8 +56,8 @@ async function loadNamedNetwork(){
   const nResp=await fetch(networkUrl,{cache:'no-store'});
   if(!nResp.ok)throw new Error('the network file at '+networkUrl+' answered '+nResp.status);
   const network=await nResp.json();
-  const problems=validateNetwork(network,declared.front_man||declared.name,declared);
-  loaded={manifestUrl,networkUrl,name:declared.name,front:declared.front_man||declared.name,network,problems,briefAction:briefActionSource(network,declared.front_man||declared.name,declared)};
+  const problems=validateNetwork(network,declared.front_man||declared.name,manifest);
+  loaded={manifestUrl,networkUrl,name:declared.name,front:declared.front_man||declared.name,network,problems,briefAction:briefActionSource(network,declared.front_man||declared.name,manifest)};
   return loaded;
 }
 function offeredActions(manifest){
