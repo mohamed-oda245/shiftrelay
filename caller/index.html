@@ -56,28 +56,44 @@ async function loadNamedNetwork(){
   const nResp=await fetch(networkUrl,{cache:'no-store'});
   if(!nResp.ok)throw new Error('the network file at '+networkUrl+' answered '+nResp.status);
   const network=await nResp.json();
-  const problems=validateNetwork(network,declared.front_man||declared.name);
-  loaded={manifestUrl,networkUrl,name:declared.name,front:declared.front_man||declared.name,network,problems};
+  const problems=validateNetwork(network,declared.front_man||declared.name,declared);
+  loaded={manifestUrl,networkUrl,name:declared.name,front:declared.front_man||declared.name,network,problems,briefAction:briefActionSource(network,declared.front_man||declared.name,declared)};
   return loaded;
 }
-function validateNetwork(network,frontName){
+function offeredActions(manifest){
+  const list=manifest&&manifest.actions&&Array.isArray(manifest.actions.agentTools)?manifest.actions.agentTools:[];
+  return list.map(t=>String(t)).filter(Boolean);
+}
+function validateNetwork(network,frontName,manifest){
   const problems=[];
   if(!network||typeof network!=='object')return ['the network file is not a JSON object'];
   const agents=Array.isArray(network.tools)?network.tools.filter(t=>t&&t.name&&t.function):[];
   if(!agents.length)problems.push('no agents are declared');
   if(!frontName)problems.push('the manifest names no front agent');
   else if(!agents.some(a=>a.name===frontName))problems.push('front agent "'+frontName+'" is not one of the declared agents');
+  const offered=offeredActions(manifest);
   for(const a of agents){
     if(!a.instructions)problems.push('agent '+a.name+' declares no instructions');
-    if(!Array.isArray(a.tools)||!a.tools.length)problems.push('agent '+a.name+' declares no downstream tools');
+    const declared=Array.isArray(a.tools)?a.tools.filter(Boolean):[];
+    if(!declared.length&&!offered.length)problems.push('agent '+a.name+' declares no downstream tools and the manifest offers no site actions');
   }
   const briefAgent=agents.find(a=>a.name!==frontName);
-  if(briefAgent&&!(briefAgent.tools||[]).some(t=>/shift_brief/.test(String(t))))problems.push('the brief agent declares no brief action');
+  if(briefAgent){
+    const declares=(briefAgent.tools||[]).some(t=>/shift_brief/.test(String(t)));
+    const inherits=offered.some(t=>/shift_brief/.test(t));
+    if(!declares&&!inherits)problems.push('the brief agent cannot reach a brief action');
+  }
   return problems;
+}
+function briefActionSource(network,frontName,manifest){
+  const agents=Array.isArray(network&&network.tools)?network.tools.filter(t=>t&&t.name&&t.function):[];
+  const briefAgent=agents.find(a=>a.name!==frontName);
+  if(briefAgent&&(briefAgent.tools||[]).some(t=>/shift_brief/.test(String(t))))return 'declared by the brief agent';
+  return 'inherited from actions.agentTools';
 }
 async function runFrontAgentLocally(question,board){
   const router=await import(RUNTIME_ROUTER);
-  const trace=['network '+loaded.name+' loaded from '+loaded.networkUrl,'validated: '+(loaded.network.tools||[]).length+' agents, front agent '+loaded.front+' present, brief action declared'];
+  const trace=['network '+loaded.name+' loaded from '+loaded.networkUrl,'validated: '+(loaded.network.tools||[]).length+' agents, front agent '+loaded.front+' present, brief action '+(loaded.briefAction||'available')];
   const tools=[{type:'function',function:{name:'website_get_shift_brief',description:'Read the read-only handover brief for one board.',parameters:{type:'object',additionalProperties:false,required:['board'],properties:{board:{type:'string'}}}}}];
   const messages=[{role:'user',content:question+'\n\n(Board selected: '+board+'. Answer that board unless the question names another one.)'}];
   const plan=router.ruleBasedAnswer(messages,tools);
