@@ -8,7 +8,7 @@ const CALLERS = ['https://tasleem-handover.vercel.app', 'https://shiftrelay-seve
 export function registerActions(actions) {
   actions.register({
     name: 'get_shift_brief',
-    description: 'Read a rule-based shift handover brief for one board. jira-snapshot is a real anonymous snapshot of public Jira projects (JRASERVER and CONF) taken 12 Dec 2026; clinic-ops and release-4-2 are fictional demo data. The board above is read live from Jira Cloud through its own server route, with the token held server-side; this snapshot is the fallback.',
+    description: 'Read a rule-based shift handover brief for one board. jira-snapshot is a real anonymous snapshot of public Jira projects (JRASERVER and CONF) taken 12 Dec 2026; clinic-ops and release-4-2 are fictional demo data.',
     effect: 'read',
     availability: 'bridge',
     callerOrigins: CALLERS,
