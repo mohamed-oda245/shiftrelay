@@ -77,6 +77,10 @@ const RULES = {
     bucket: 'at_risk',
     why: (i, t) => `In progress, untouched for ${Math.floor(i.updatedHoursAgo)} hours (threshold ${t.stallHours}h).`
   },
+  overdue: {
+    bucket: 'needs_action',
+    why: (i) => `Overdue by ${Math.abs(i.dueInDays)} day(s) and not done, so it needs action now whatever its status or how recently it was touched.`
+  },
   updated_inside_window: {
     bucket: 'changed',
     why: (i, t) => `Updated ${Math.floor(i.updatedHoursAgo)} hours ago, inside this ${t.shiftHours}h shift.`
@@ -103,6 +107,10 @@ function matchRule(issue, thresholds) {
   if ((issue.priority === 'Highest' || issue.priority === 'High') && issue.statusCategory === 'in_progress' && issue.updatedHoursAgo >= t.shiftHours) {
     return 'high_priority_idle';
   }
+  // Overdue work is action, not risk: the date has already passed, so nobody needs to forecast it.
+  // It sits before due_soon on purpose, and it does not care how fresh the issue is, which is the
+  // point of a rule about dates rather than activity.
+  if (issue.dueInDays !== null && issue.dueInDays !== undefined && issue.dueInDays < 0) return 'overdue';
   if (issue.dueInDays !== null && issue.dueInDays !== undefined && issue.dueInDays <= t.dueSoonDays) return 'due_soon';
   if (issue.priority === 'Highest' && !issue.assignee) return 'unassigned_critical';
   if (issue.statusCategory === 'in_progress' && issue.updatedHoursAgo >= t.stallHours) return 'stalled_five_days';
