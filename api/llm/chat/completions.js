@@ -21,6 +21,7 @@
 // is configured, such a request is refused outright, so our tooling can never spend
 // the allowance that real visitors need.
 
+import { buildBrief } from "../../../shiftbrief.js";
 const UPSTREAM = "https://api.groq.com/openai/v1/chat/completions";
 // A model that answers beats a model that is better on paper. qwen/qwen3.8-27b was the
 // default primary and it failed upstream on every call, so every answer came back on the
@@ -138,6 +139,8 @@ export default async function handler(req, res) {
     res.status(204).end();
     return;
   }
+  const op = new URL(req.url, "https://local.invalid").searchParams.get("op");
+  if (op === "brief") return briefRoute(req, res);
   if (req.method !== "POST") {
     res.setHeader("X-Shiftrelay-Reason", "method");
     res.status(405).setHeader("Content-Type", "application/json; charset=utf-8");
@@ -214,4 +217,163 @@ export default async function handler(req, res) {
   } catch (err) {
     busy(res, "upstream-error", 502);
   }
+}
+
+// ---- live Jira brief branch (op=brief) ----
+// Folded in from the web lane's api/jira/brief.js so the route lives in the one server file
+// this deployment has. Same bounds, same fallback contract, token stays server-side.
+const WINDOW_MS = 60_000;
+const PER_IP_PER_WINDOW = 12;
+const DAILY_CEILING = 600;
+const CACHE_MS = 20_000;
+const UPSTREAM_TIMEOUT_MS = 8_000;
+
+const hits = new Map();
+let dayKey = new Date().toISOString().slice(0, 10);
+let briefDayCount = 0;
+let cache = { at: 0, body: null };
+
+function limited(ip) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== dayKey) { dayKey = today; briefDayCount = 0; hits.clear(); }
+  briefDayCount += 1;
+  if (briefDayCount > DAILY_CEILING) return 'daily ceiling reached';
+  const now = Date.now();
+  const seen = (hits.get(ip) || []).filter((t) => now - t < WINDOW_MS);
+  seen.push(now);
+  hits.set(ip, seen);
+  if (hits.size > 5000) hits.clear();
+  return seen.length > PER_IP_PER_WINDOW ? 'per-IP window exceeded' : null;
+}
+
+const adfText = (node) => {
+  if (!node) return '';
+  if (typeof node === 'string') return node;
+  if (Array.isArray(node)) return node.map(adfText).join('');
+  return (node.text || '') + adfText(node.content);
+};
+
+function toBoard(data, baseUrl, projectKey) {
+  const now = Date.now();
+  const hours = (iso) => (iso ? (now - new Date(iso).getTime()) / 3600000 : null);
+  return {
+    id: projectKey.toLowerCase(),
+    name: 'ShiftRelay Ops',
+    source: 'jira',
+    baseUrl,
+    shiftHours: 8,
+    lastHandoverHoursAgo: 8,
+    issues: (data.issues || []).map((issue) => {
+      const f = issue.fields || {};
+      const cat = f.status?.statusCategory?.key;
+      const statusCategory = cat === 'done' ? 'done' : cat === 'indeterminate' ? 'in_progress' : 'todo';
+      return {
+        key: issue.key,
+        summary: f.summary,
+        type: f.issuetype?.name || 'Task',
+        status: f.status?.name || 'Unknown',
+        statusCategory,
+        assignee: f.assignee?.displayName || null,
+        priority: f.priority?.name || 'Medium',
+        labels: f.labels || [],
+        dueInDays: f.duedate ? Math.ceil((new Date(f.duedate).getTime() - now) / 86400000) : null,
+        ageHours: hours(f.created) ?? 0,
+        updatedHoursAgo: hours(f.updated) ?? 0,
+        statusChangedHoursAgo: hours(f.updated) ?? 0,
+        assigneeChangedHoursAgo: null,
+        closedHoursAgo: statusCategory === 'done' ? hours(f.updated) : null,
+        url: `${baseUrl}/browse/${issue.key}`,
+        notes: (f.comment?.comments || []).slice(-5).map((c) => ({
+          id: c.id,
+          body: adfText(c.body),
+          author: c.author?.displayName || 'Unknown',
+          atHoursAgo: hours(c.created) ?? 0
+        }))
+      };
+    })
+  };
+}
+
+async function briefRoute(req, res) {
+  const baseUrl = String(process.env.JIRA_BASE_URL || '').replace(/\/$/, '');
+  const email = process.env.JIRA_EMAIL;
+  const token = process.env.JIRA_API_TOKEN;
+  const project = process.env.JIRA_PROJECT || 'SHIFT';
+
+  res.setHeader('cache-control', 'public, max-age=15, s-maxage=20');
+  res.setHeader('x-shiftrelay-source', 'jira');
+
+  const fail = (reason, status = 200, upstreamStatus = null) => {
+    res.setHeader('x-shiftrelay-reason', reason);
+    if (upstreamStatus) res.setHeader('x-shiftrelay-upstream-status', String(upstreamStatus));
+    res.status(status).json({
+      source: 'snapshot',
+      live: false,
+      fallback: true,
+      reason,
+      upstream_status: upstreamStatus,
+      checked_at: new Date().toISOString()
+    });
+  };
+
+  if (!baseUrl || !email || !token) return fail('jira credentials are not configured on this deployment');
+
+  const ip = clientIp(req);
+  const throttled = limited(ip);
+  if (throttled) {
+    res.setHeader('retry-after', '60');
+    return fail(throttled, 429);
+  }
+
+  if (cache.body && Date.now() - cache.at < CACHE_MS) {
+    res.setHeader('x-shiftrelay-cache', 'hit');
+    return res.status(200).json(cache.body);
+  }
+
+  const auth = 'Basic ' + Buffer.from(`${email}:${token}`).toString('base64');
+  const jql = encodeURIComponent(`project = ${project} ORDER BY updated DESC`);
+  const url = `${baseUrl}/rest/api/3/search/jql?jql=${jql}&maxResults=100&fields=summary,status,assignee,priority,labels,duedate,created,updated,issuetype,comment`;
+
+  let upstream;
+  try {
+    upstream = await fetch(url, {
+      headers: { accept: 'application/json', authorization: auth },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
+    });
+  } catch (err) {
+    return fail(`jira did not answer: ${err?.name === 'TimeoutError' ? 'timed out' : 'network error'}`);
+  }
+
+  if (!upstream.ok) {
+    return fail(`jira answered ${upstream.status}`, 200, upstream.status);
+  }
+
+  let data;
+  try {
+    data = await upstream.json();
+  } catch {
+    return fail('jira answered with something that was not JSON', 200, upstream.status);
+  }
+
+  const board = toBoard(data, baseUrl, project);
+  if (!board.issues.length) return fail('jira returned no issues for the demo project', 200, upstream.status);
+
+  const brief = buildBrief(board);
+  const matched = Object.values(brief.counts).reduce((a, b) => a + b, 0);
+  const body = {
+    source: 'jira',
+    live: true,
+    fallback: false,
+    board: { id: board.id, name: board.name, project, base_url: baseUrl },
+    generated_at: brief.generated_at,
+    issues: board.issues.length,
+    counts: brief.counts,
+    matched,
+    unmatched: board.issues.length - matched,
+    thresholds: brief.thresholds,
+    groups: brief.groups
+  };
+  cache = { at: Date.now(), body };
+  res.setHeader('x-shiftrelay-cache', 'miss');
+  return res.status(200).json(body);
 }
