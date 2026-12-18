@@ -332,7 +332,9 @@ class JiraSource {
   async fetchBoard(projectKey) {
     const jql = encodeURIComponent(`project = ${projectKey} ORDER BY updated DESC`);
     const data = await this.request(
-      `/rest/api/3/search?jql=${jql}&maxResults=100&fields=summary,status,assignee,priority,labels,duedate,created,updated,issuetype,comment`
+      // /rest/api/3/search was removed by Atlassian and answers 410 Gone; the replacement is
+      // /rest/api/3/search/jql, which takes the same jql and fields but pages with nextPageToken.
+      `/rest/api/3/search/jql?jql=${jql}&maxResults=100&fields=summary,status,assignee,priority,labels,duedate,created,updated,issuetype,comment`
     );
     const now = Date.now();
     const hours = (iso) => (iso ? (now - new Date(iso).getTime()) / 3600000 : null);
