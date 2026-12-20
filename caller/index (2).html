@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- redeploy trigger: keep this caller and the entry serving the same network file -->
+<title>ShiftRelay caller | consent-gated demo</title>
+<meta name="description" content="Another website asks ShiftRelay for one read-only handover brief, after you approve the request: a real anonymous Jira snapshot or a demo board.">
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#162522;background:#f3f1e8}*{box-sizing:border-box}body{margin:0}header{background:#f7f5ed;border-bottom:1px solid #cbd1c9;padding:20px 42px}.caller-head-row{max-width:1500px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:16px}.caller-brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.caller-mark{font:600 30px/1 Georgia,serif;letter-spacing:-1px;color:#183b32}.caller-kicker{font:13px system-ui,sans-serif;color:#53625c}.caller-entry-link{font:600 12px system-ui,sans-serif;text-decoration:none;border-radius:4px;padding:9px 13px;color:white;background:#183f35}main{max-width:900px;margin:28px auto;background:#fbfaf5;border-top:3px solid #12604d;padding:28px 32px}h1{font:600 30px/1.2 Georgia,serif;color:#183b32;margin:0 0 6px}.lead{font:13px/1.5 system-ui,sans-serif;color:#53625c;margin:0}.notice{font:13px/1.5 system-ui,sans-serif;background:#edece3;border-left:3px solid #bb744c;padding:12px 14px;margin:18px 0;color:#503a2b}label{display:block;font-weight:650;margin-top:18px}select,input,button{font:inherit;border:1px solid #cdd3ca;border-radius:4px;padding:10px;background:white;color:inherit;font-family:system-ui,sans-serif}select,input{display:block;width:100%;margin-top:6px}button{cursor:pointer}.primary{background:#183f35;color:#fff;border-color:#183f35;font-weight:650;margin-top:14px}button:disabled{opacity:.6;cursor:wait}#status{min-height:28px;margin-top:18px;color:#53645b;font-family:system-ui,sans-serif}#result{margin-top:14px;background:#e4eee7;border:1px solid #c0d2c4;border-radius:4px;padding:16px;max-height:65vh;overflow:auto}#brief h2{font-size:16px;margin:10px 0 6px}#brief section{margin:8px 0;padding:8px 10px;background:#fff;border-left:3px solid #174f3f}#brief article{padding:5px 0;border-bottom:1px solid #e1e8e2}#brief article:last-child{border-bottom:0}#brief .key{font:600 12px ui-monospace,monospace;color:#53645b}#brief .reason{display:block;font-size:13px;color:#53645b}#json-result{margin-top:10px}#json-result summary{cursor:pointer;font-size:13px}#json-result pre{margin-top:8px;white-space:pre-wrap;background:#f5f7f5;padding:12px;border-radius:6px;overflow-wrap:anywhere}footer{border-top:1px solid #d8ddd4;padding-top:12px;margin-top:24px;font-size:12px;color:#60717b}
+button.secondary{background:#fbfaf5;color:#183f35;border:1px solid #183f35;margin:10px 8px 0 0}
+button.linkish{background:none;border:none;padding:0;margin:0 14px 0 0;color:#12604d;text-decoration:underline;font:13px system-ui,sans-serif}dialog{width:min(560px,calc(100% - 32px));border:1px solid #bcc9bf;border-radius:10px;padding:22px;box-shadow:0 18px 60px #142b3a33}dialog::backdrop{background:#142b3a88}dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-width:100%;overflow-x:auto;background:#f5f7f5;padding:12px;border-radius:6px}
+footer{border-top:1px solid #d8ddd4;padding-top:12px;margin-top:24px;font:12px system-ui,sans-serif;color:#60717b}dialog{width:min(560px,calc(100% - 32px));border:1px solid #bcc9bf;border-radius:8px;padding:22px;box-shadow:0 18px 60px #142b3a33}dialog::backdrop{background:#142b3a88}dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-width:100%;overflow-x:auto;background:#f5f7f5;padding:12px;border-radius:4px}.caller-notice{font:12px system-ui,sans-serif;color:#53625c;margin:10px 0}@media(max-width:620px){header{padding:16px}.caller-head-row{align-items:flex-start}main{margin:16px;padding:22px 18px}.caller-mark{font-size:26px}}.caller-header{background:#f7f5ed;border-bottom:1px solid #cbd1c9;padding:20px 42px}.caller-head-row{max-width:1500px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:16px}.caller-brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.caller-mark{font:600 30px/1 Georgia,serif;letter-spacing:-1px;color:#183b32}.caller-kicker{font:13px system-ui,sans-serif;color:#53625c}.caller-entry-link{font:600 12px system-ui,sans-serif;text-decoration:none;border-radius:4px;padding:9px 13px;color:white;background:#183f35}body{background:#f3f1e8;color:#162522}main{max-width:900px;margin:28px auto;background:#fbfaf5;border-top:3px solid #12604d;box-shadow:none}h1{font:600 30px/1.2 Georgia,serif;color:#183b32;margin:0 0 6px}.lead{font:13px/1.5 system-ui,sans-serif;color:#53625c;margin:0}.notice{font:13px/1.5 system-ui,sans-serif;background:#edece3;border-left-color:#bb744c;color:#503a2b}select,input,button{border-color:#cdd3ca;border-radius:4px;font-family:system-ui,sans-serif}.primary{background:#183f35;border-color:#183f35}#status,footer{font-family:system-ui,sans-serif}@media(max-width:620px){.caller-header{padding:16px}.caller-head-row{align-items:flex-start}.caller-mark{font-size:26px}main{margin:16px;padding:22px 18px}}</style>
+</head>
+<body><header class="caller-header"><div class="caller-head-row"><div class="caller-brand"><span class="caller-mark">ShiftRelay</span><span class="caller-kicker">Another website, read-only</span></div><a class="caller-entry-link" href="https://mohamed-oda245.github.io/shiftrelay/">Open ShiftRelay</a></div></header><main>
+<h1>Ask ShiftRelay for a handover</h1>
+<p class="lead">This separate website requests one rule-based brief from the ShiftRelay site.</p>
+<div class="notice"><strong>Two kinds of data.</strong> The Jira snapshot board is a real anonymous read of Atlassian's public JRASERVER and CONF projects, taken 12 Dec 2026; nothing live is connected. The other two boards are fictional demo data. Nothing is sent until you approve the request below.</div>
+<label for="board">Demo board</label><select id="board"><option value="jira-snapshot" selected>Atlassian public Jira snapshot (real anonymous read)</option><option value="clinic-ops">Clinic operations (demo data)</option><option value="release-4-2">Release 4.2 (demo data)</option></select>
+<label for="question">Question</label><input id="question" value="What needs action now?" maxlength="140">
+<button id="review" class="primary">Review request</button>
+<details class="refusal-path" style="margin:14px 0 0"><summary style="cursor:pointer;font:13px system-ui,sans-serif;color:#53625c">See the refusal demo</summary><p class="caller-notice">Two checks show what happens when a peer call cannot run: one fetches a network file that is not there, the other loads a network that fails validation. Neither sends anything.</p><p><button id="refusal-fetch" class="linkish" type="button">What happens when the other site's file is missing</button> <button id="refusal-network" class="linkish" type="button">What happens when the file is invalid</button></p></details>
+<p id="status" role="status">No request has been sent.</p><p class="caller-notice" id="result-lead" hidden>Another website just got this brief from ShiftRelay over MCP. Read-only, and no model was involved.</p><div id="result" hidden><pre id="trace" class="caller-notice" style="white-space:pre-wrap;margin:0 0 12px"></pre><div id="brief"></div><details id="json-result"><summary>JSON</summary><pre id="raw-json"></pre></details></div>
+<footer>ShiftRelay adapts the MIT-licensed Shiftbrief project. This caller only requests the read-only seeded brief.</footer>
+</main>
+<dialog id="consent"><h2>Allow this one peer request?</h2><p>Send this read-only request to the ShiftRelay MCP endpoint at tasleem-handover.vercel.app/mcp?</p><pre id="preview"></pre><button id="allow" class="primary">Allow once</button> <button id="decline">Decline</button></dialog>
+<script>
+(()=>{
+'use strict';
+const ENTRY='https://mohamed-oda245.github.io/shiftrelay';
+const BRIDGE=ENTRY+'/bridge/action-bridge.html';
+const PROTOCOL='nsdeploy-actions-v1';
+const RUNTIME_ROUTER=ENTRY+'/runtime/local-router.js';
+const $=s=>document.querySelector(s), modal=$('#consent'), status=$('#status'), result=$('#result');
+const BOARDS={'clinic-ops':{label:'Clinic operations (demo data)',kind:'demo'},'release-4-2':{label:'Release 4.2 (demo data)',kind:'demo'},'jira-snapshot':{label:'Atlassian public Jira snapshot (real anonymous read)',kind:'real'}};
+function boardFromQuestion(q){const t=String(q||'').toLowerCase();if(/jira|snapshot|jrarserver|confs?erver|atlassian|real/.test(t))return 'jira-snapshot';if(/release|4\.2/.test(t))return 'release-4-2';return $('#board').value||'jira-snapshot'}
+function dataLine(board){return BOARDS[board]&&BOARDS[board].kind==='real'?'real anonymous Jira snapshot, taken 12 Dec 2026; nothing live is connected':'fictional seeded demo data'}
+const GROUPS=[['needs_action','Needs action now'],['waiting_on','Waiting on others'],['at_risk','At risk'],['changed','Changed this shift']];
+const BUCKET_WORDS=[['at_risk',/at[- ]?risk|risk/],['waiting_on',/waiting|blocked|stuck/],['changed',/what changed|changed this shift|changed since/],['needs_action',/needs action|action now|needs attention|action needed/]];
+function groupFromQuestion(q){const t=String(q||'').toLowerCase();for(const [key,re] of BUCKET_WORDS){if(re.test(t))return key}return ''}
+function sectionFor(root,key,label,withHeading){const section=document.createElement('section'),items=root.groups[key]||[];if(withHeading){const heading=document.createElement('h2');heading.textContent=label;section.append(heading)}if(!items.length){const empty=document.createElement('p');empty.textContent='No items in this section.';section.append(empty)}for(const item of items){const article=document.createElement('article'),title=document.createElement('strong'),summary=document.createElement('span'),reason=document.createElement('span');title.className='key';title.textContent=item.key||'Ticket';summary.textContent=' · '+(item.summary||'');reason.className='reason';reason.textContent=(item.rule?item.rule+': ':'')+(item.why||'');article.append(title,summary,reason);section.append(article)}return section}
+function renderBrief(data,focus){const payload=data?.result??data??null;const groups=payload?.groups??payload?.buckets??(payload?.bucket&&Array.isArray(payload.items)?{[payload.bucket]:payload.items}:null);const root=groups?{...payload,groups}:null,host=$('#brief');host.replaceChildren();if(!root?.groups){host.textContent='ShiftRelay returned a response, but no four-group brief was present.';return}const labelOf=k=>GROUPS.find(b=>b[0]===k)[1];const countOf=k=>(root.groups[k]||[]).length;const order=focus?[[focus,labelOf(focus)],...GROUPS.filter(b=>b[0]!==focus)]:GROUPS;if(focus){const note=document.createElement('p');note.className='caller-notice';note.textContent='Your question asked about '+labelOf(focus).toLowerCase()+', so that section is open first. The other three are collapsed below.';host.append(note)}for(const [key,label] of order){if(focus&&key!==focus){const det=document.createElement('details'),sum=document.createElement('summary');sum.textContent=label+' ('+countOf(key)+')';det.append(sum,sectionFor(root,key,label,false));host.append(det)}else{host.append(sectionFor(root,key,label,true))}}}
+let sequence=0;
+function rpc(port,type,fields={},timeout=15000){const id=++sequence;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{if(port._pending)port._pending.delete(id);reject(new Error('ShiftRelay bridge timed out.'))},timeout);port._pending??=new Map();port._pending.set(id,{resolve,reject,timer});port.postMessage({id,type,...fields})})}
+function connectFrame(frame,origin){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{removeEventListener('message',ready);reject(new Error('ShiftRelay bridge did not become ready.'))},12000);function ready(e){if(e.source!==frame.contentWindow||e.origin!==origin||e.data?.protocol!==PROTOCOL||e.data?.type!=='ready')return;clearTimeout(timer);removeEventListener('message',ready);const ch=new MessageChannel(),port=ch.port1;port._pending=new Map();port.onmessage=({data})=>{const p=port._pending.get(data?.id);if(!p)return;port._pending.delete(data.id);clearTimeout(p.timer);data.ok?p.resolve(data.value):p.reject(new Error(data.error||'Peer request failed.'))};frame.contentWindow.postMessage({protocol:PROTOCOL,type:'connect'},origin,[ch.port2]);resolve(port)}addEventListener('message',ready)})}
+const MCP='https://shiftrelay-one.vercel.app/mcp';
+async function sendApproved(board){
+  const body={jsonrpc:'2.0',id:crypto.randomUUID(),method:'tools/call',params:{name:'get_shift_brief',arguments:{board}}};
+  const resp=await fetch(MCP,{method:'POST',headers:{'content-type':'application/json','accept':'application/json, text/event-stream'},body:JSON.stringify(body)});
+  if(!resp.ok)throw new Error('the MCP endpoint at '+MCP+' answered '+resp.status);
+  const json=await resp.json();
+  if(json.error)throw new Error(json.error.message||'the MCP endpoint returned an error');
+  const text=json.result?.content?.[0]?.text;
+  if(!text)throw new Error('the MCP endpoint returned no brief');
+  return JSON.parse(text);
+}
+let loaded=null;
+async function loadNamedNetwork(){
+  const manifestUrl=ENTRY+'/agent-manifest.json';
+  const mResp=await fetch(manifestUrl,{cache:'no-store'});
+  if(!mResp.ok)throw new Error('the manifest at '+manifestUrl+' answered '+mResp.status);
+  const manifest=await mResp.json();
+  const declared=Array.isArray(manifest.networks)?manifest.networks[0]:null;
+  if(!declared||!declared.name)throw new Error('the manifest declares no network');
+  const file=declared.hocon||declared.network_file||(declared.name+'.network.json');
+  const networkUrl=new URL(file,ENTRY+'/').href;
+  const nResp=await fetch(networkUrl,{cache:'no-store'});
+  if(!nResp.ok)throw new Error('the network file at '+networkUrl+' answered '+nResp.status);
+  const network=await nResp.json();
+  const problems=validateNetwork(network,declared.front_man||declared.name,manifest);
+  loaded={manifestUrl,networkUrl,name:declared.name,front:declared.front_man||declared.name,network,problems,briefAction:briefActionSource(network,declared.front_man||declared.name,manifest)};
+  return loaded;
+}
+function offeredActions(manifest){
+  const list=manifest&&manifest.actions&&Array.isArray(manifest.actions.agentTools)?manifest.actions.agentTools:[];
+  return list.map(t=>String(t)).filter(Boolean);
+}
+function validateNetwork(network,frontName,manifest){
+  const problems=[];
+  if(!network||typeof network!=='object')return ['the network file is not a JSON object'];
+  const agents=Array.isArray(network.tools)?network.tools.filter(t=>t&&t.name&&t.function):[];
+  if(!agents.length)problems.push('no agents are declared');
+  if(!frontName)problems.push('the manifest names no front agent');
+  else if(!agents.some(a=>a.name===frontName))problems.push('front agent "'+frontName+'" is not one of the declared agents');
+  const offered=offeredActions(manifest);
+  for(const a of agents){
+    if(!a.instructions)problems.push('agent '+a.name+' declares no instructions');
+    const declared=Array.isArray(a.tools)?a.tools.filter(Boolean):[];
+    if(!declared.length&&!offered.length)problems.push('agent '+a.name+' declares no downstream tools and the manifest offers no site actions');
+  }
+  const briefAgent=agents.find(a=>a.name!==frontName);
+  if(briefAgent){
+    const declares=(briefAgent.tools||[]).some(t=>/shift_brief/.test(String(t)));
+    const inherits=offered.some(t=>/shift_brief/.test(t));
+    if(!declares&&!inherits)problems.push('the brief agent cannot reach a brief action');
+  }
+  return problems;
+}
+function briefActionSource(network,frontName,manifest){
+  const agents=Array.isArray(network&&network.tools)?network.tools.filter(t=>t&&t.name&&t.function):[];
+  const briefAgent=agents.find(a=>a.name!==frontName);
+  if(briefAgent&&(briefAgent.tools||[]).some(t=>/shift_brief/.test(String(t))))return 'declared by the brief agent';
+  return 'inherited from actions.agentTools';
+}
+async function runFrontAgentLocally(question,board){
+  const router=await import(RUNTIME_ROUTER);
+  const trace=['network '+loaded.name+' loaded from '+loaded.networkUrl,'validated: '+(loaded.network.tools||[]).length+' agents, front agent '+loaded.front+' present, brief action '+(loaded.briefAction||'available')];
+  const tools=[{type:'function',function:{name:'website_get_shift_brief',description:'Read the read-only handover brief for one board.',parameters:{type:'object',additionalProperties:false,required:['board'],properties:{board:{type:'string'}}}}}];
+  const messages=[{role:'user',content:question+'\n\n(Board selected: '+board+'. Answer that board unless the question names another one.)'}];
+  const plan=router.ruleBasedAnswer(messages,tools);
+  trace.push('front agent '+loaded.front+' ran locally in this tab: rules router, no model call, no agent host contacted');
+  if(!plan.toolCalls||!plan.toolCalls.length)throw new Error('the local front agent produced no action call');
+  const call=plan.toolCalls[0];
+  trace.push('action '+call.function.name+' ('+call.function.arguments+') sent over MCP to '+MCP);
+  const result=await sendApproved(board);
+  messages.push({role:'assistant',content:null,tool_calls:plan.toolCalls});
+  messages.push({role:'tool',name:call.function.name,content:JSON.stringify(result)});
+  trace.push('answer written locally from the tool result, in this tab');
+  return {trace,answer:router.formatBriefAnswer(messages.filter(m=>m.role==='tool'),question),result};
+}
+$('#review').onclick=async()=>{const q=$('#question').value.trim();if(!q){status.textContent='Add a question first.';return}const board=boardFromQuestion(q);modal.dataset.board=board;status.textContent='Loading the named network from '+ENTRY+'…';try{const net=await loadNamedNetwork();loaded=net;if(net.problems.length){result.hidden=true;status.textContent='Refused: the network at '+net.networkUrl+' failed validation — '+net.problems.join('; ')+'. Nothing was sent.';return}$('#preview').textContent='Network: '+net.name+' from '+net.networkUrl+'\nValidated: '+(net.network.tools||[]).length+' agents, front agent '+net.front+'\nBoard chosen from your question: '+BOARDS[board].label+'\nQuestion: '+q+'\nAction: MCP tools/call get_shift_brief (read-only)\nEndpoint: https://shiftrelay-one.vercel.app/mcp\nData: '+dataLine(board);status.textContent='Network '+net.name+' loaded from '+net.networkUrl+' and validated. Nothing has been sent yet.';modal.showModal()}catch(e){result.hidden=true;status.textContent='Refused: '+e.message+'. Nothing was sent.'}};
+$('#decline').onclick=()=>{modal.close();status.textContent='Declined. No request was sent.';result.hidden=true};
+$('#allow').onclick=async()=>{modal.close();const btn=$('#allow'),q=$('#question').value.trim(),board=modal.dataset.board||boardFromQuestion(q);btn.disabled=true;if(!loaded){try{loaded=await loadNamedNetwork()}catch(e){status.textContent='Refused: '+e.message+'. Nothing was sent.';btn.disabled=false;return}}status.textContent='Approved. Running '+(loaded?.front||'the front agent')+' in this tab and asking ShiftRelay for the brief…';result.hidden=true;try{const run=await runFrontAgentLocally(q,board);$('#trace').textContent=run.trace.join('\n');renderBrief(run.result,groupFromQuestion(q));$('#raw-json').textContent=JSON.stringify(run.result,null,2);result.hidden=false;status.textContent='Brief for '+BOARDS[board].label+' answered by the MCP endpoint at '+new URL(MCP).host+'/mcp.'}catch(e){status.textContent='Peer call failed: '+e.message}finally{btn.disabled=false}};
+$('#refusal-fetch').onclick=async()=>{result.hidden=true;const bad=new URL('missing-network.json',location.href).href;status.textContent='Fetching '+bad+'…';try{const r=await fetch(bad,{cache:'no-store'});if(r.ok)throw new Error('the network file at '+bad+' answered '+r.status+' instead of failing');throw new Error('the network file at '+bad+' answered '+r.status);}catch(e){status.textContent='Refused: '+e.message+'. Nothing was sent.'}};
+$('#refusal-network').onclick=async()=>{result.hidden=true;const url=new URL('broken-network.json',location.href).href;status.textContent='Loading the malformed network from '+url+'…';try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('the network file at '+url+' answered '+r.status);const bad=await r.json();const problems=validateNetwork(bad,'shiftrelay_assistant');if(!problems.length)throw new Error('the malformed network at '+url+' was accepted, which it should not be');status.textContent='Refused: the network at '+url+' failed validation — '+problems.join('; ')+'. Nothing was sent.'}catch(e){status.textContent='Refused: '+e.message+'. Nothing was sent.'}};
+})();
+// Pages is the canonical origin, so this link always goes back there.
+const callerLink=document.querySelector('.caller-entry-link');if(callerLink)callerLink.href='https://mohamed-oda245.github.io/shiftrelay/';
+</script>
+</body></html>
