@@ -64,7 +64,7 @@ This repository holds the whole site: `index.html`, `app.js`, `site.js`, `runtim
 
 ## The MCP endpoint
 
-The site serves a live MCP endpoint at `https://tasleem-handover.vercel.app/mcp`: JSON-RPC 2.0 over
+The site serves a live MCP endpoint at `https://shiftrelay-one.vercel.app/mcp`: JSON-RPC 2.0 over
 HTTP POST, no session, no model call, no key. It reads the same SHIFT board the page reads and runs
 the same rule engine, so a client sees exactly what the page shows. The endpoint is read-only: the
 note-writing tool is filtered out before the tool list is served.
@@ -76,7 +76,7 @@ Paste this into `.mcp.json` in a project (Claude Code) or `~/.cursor/mcp.json` (
   "mcpServers": {
     "shiftrelay": {
       "type": "http",
-      "url": "https://tasleem-handover.vercel.app/mcp"
+      "url": "https://shiftrelay-one.vercel.app/mcp"
     }
   }
 }
@@ -94,7 +94,7 @@ Two tools answer:
 From a shell:
 
 ```bash
-curl -s https://tasleem-handover.vercel.app/mcp \
+curl -s https://shiftrelay-one.vercel.app/mcp \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_shift_brief","arguments":{"board":"shift"}}}'

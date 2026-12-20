@@ -4,7 +4,7 @@
   "front_man": "shiftrelay_assistant",
   "available": true,
   "reason": "POST JSON-RPC to the url. Five read-only tools, the write tool is filtered out on the public endpoint.",
-  "url": "https://tasleem-handover.vercel.app/mcp",
+  "url": "https://shiftrelay-one.vercel.app/mcp",
   "transport": "http",
   "read_only": true,
   "tools": [

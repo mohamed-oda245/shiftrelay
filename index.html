@@ -25,6 +25,16 @@
   .snapshot { margin-top:18px; max-width:1100px; padding:12px 14px; border:1px solid #d8ddd6; background:#fbfaf5; }
   .snapshot-separation { margin:14px 0 0; padding-top:12px; border-top:1px solid #d7dbd2; font:600 14px system-ui,sans-serif; color:#315448; }
   .snapshot-separation span { margin-left:8px; font:12px system-ui,sans-serif; color:var(--muted); }
+  .mcp-endpoint { margin: 18px auto 0; max-width: 1100px; padding: 16px 18px; border: 1px solid #cfe0d8; background: #fff; }
+  .mcp-endpoint h2 { margin: 0 0 6px; font-size: 17px; }
+  .mcp-endpoint p { margin: 0 0 10px; }
+  .mcp-endpoint .mcp-url { font: 600 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; color: #0a7d63; }
+  .mcp-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+  .mcp-tools li { font: 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; background: #eef5f2; border: 1px solid #cfe0d8; border-radius: 3px; padding: 3px 7px; }
+  .mcp-code { position: relative; margin: 0 0 10px; }
+  .mcp-code pre { margin: 0; padding: 10px 12px; background: #0f1512; color: #e8f2ee; border-radius: 4px; overflow-x: auto; font: 12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .mcp-copy { position: absolute; top: 6px; right: 6px; padding: 4px 8px; font: 600 11px system-ui,sans-serif; background: #1f3a33; color: #d8ece4; border: 1px solid #2f544a; border-radius: 3px; cursor: pointer; }
+  .mcp-note { font-size: 13px; color: var(--muted); }
   .wrap { margin-top:18px; border-top:1px solid #d7dbd2; }
   .console-count-empty { display:none; }
   .snapshot-counts { display:flex; flex-wrap:wrap; gap:24px; margin-bottom:8px; }
@@ -221,6 +231,32 @@
   <h2 class="snapshot-separation">Board <span>The default board is the real anonymous Jira snapshot; the other two are fictional demo boards</span></h2>
 </header>
 
+<section class="mcp-endpoint" aria-labelledby="mcp-heading">
+  <h2 id="mcp-heading">This site is a live MCP server</h2>
+  <p>Any agent or MCP client can call it and get the same brief the page shows. It speaks JSON-RPC 2.0 over HTTP POST (the MCP streamable HTTP transport), needs no key and no session, and is read-only: there is no tool here that writes to Jira.</p>
+  <p>Endpoint: <span class="mcp-url">https://shiftrelay-one.vercel.app/mcp</span></p>
+  <ul class="mcp-tools">
+    <li>list_boards</li><li>get_shift_brief</li><li>list_stale_tickets</li><li>get_delta_since_last_handover</li><li>search_issues</li>
+  </ul>
+  <div class="mcp-code"><button class="mcp-copy" type="button">Copy</button><pre>curl -s https://shiftrelay-one.vercel.app/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'</pre></div>
+  <div class="mcp-code"><button class="mcp-copy" type="button">Copy</button><pre>curl -s https://shiftrelay-one.vercel.app/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_shift_brief","arguments":{"board":"jira-snapshot"}}}'</pre></div>
+  <p class="mcp-note">For Claude Code or Cursor, put <code>{"mcpServers":{"shiftrelay":{"type":"http","url":"https://shiftrelay-one.vercel.app/mcp"}}}</code> in <code>.mcp.json</code>. A GET on the endpoint answers 405, because MCP here is POST only.</p>
+</section>
+<script>
+document.querySelectorAll('.mcp-copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var text = b.parentElement.querySelector('pre').textContent;
+    navigator.clipboard.writeText(text).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });
+  });
+});
+</script>
+
 <div class="wrap">
   <main>
     <div class="toolbar">
@@ -266,7 +302,7 @@
 </details>
 
 <footer>
-  <span class="source-credit">ShiftRelay adapts the MIT-licensed <a href="https://github.com/mohamed-oda245/shiftbrief">Shiftbrief source project</a>, retains its attribution and license, and is published from the <a href="https://github.com/mohamed-oda245/shiftrelay">shiftrelay repository</a>. This demo is separate from the source's MCP server.</span>
+  <span class="source-credit">ShiftRelay adapts the MIT-licensed <a href="https://github.com/mohamed-oda245/shiftbrief">Shiftbrief source project</a>, retains its attribution and license, and is published from the <a href="https://github.com/mohamed-oda245/shiftrelay">shiftrelay repository</a>. The same repository serves the MCP endpoint above, at shiftrelay-one.vercel.app/mcp.</span>
 </footer>
 
 <link rel="stylesheet" href="./assistant.css">
