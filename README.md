@@ -29,7 +29,7 @@ For a live project, this entry is not ready to connect: the source adapter has n
 
 The entry exposes one read-only browser action, `get_shift_brief`, backed by deterministic rules and the selected board. Each item sits in one group and includes its rule code and reason. A peer result comes from the same action. The site's model writes the answer by default and only picks a tool and words it: every fact comes from the action's result. When the model cannot answer, the page's own rules write it instead, and the label above the chat says which path answered in every state.
 
-The source Shiftbrief project contains five MCP tools, including note-writing. The competition page and peer bridge deliberately expose only the read-only brief action. The original project's Jira adapter is present in the source code but has not been run against live Jira, and it is not connected to this demo.
+The source Shiftbrief project contains six MCP tools, including note-writing. The public `/mcp` endpoint and the peer bridge expose only the read-only ones: the note-writing tool is filtered out before the tool list is served. The Jira adapter is what feeds the live board on this deployment.
 
 ## Rule order and thresholds
 
@@ -62,6 +62,46 @@ The runtime names the route it used in the trace and in the label above the chat
 
 This repository holds the whole site: `index.html`, `app.js`, `site.js`, `runtime/`, `caller/` and `bridge/`, alongside the agent manifest, the generated networks and the build and test tooling. The caller is a different site origin. Its network points to the ShiftRelay front agent, and its manifest permits only the configured partner origin. The browser runtime asks for consent before fetching a peer's manifest or network. A rejected consent must not contact the peer. The normal build checker verifies the network and peer wiring; `tests-open-agentic.mjs` checks the caller path and decline behavior.
 
+## The MCP endpoint
+
+The site serves a live MCP endpoint at `https://tasleem-handover.vercel.app/mcp`: JSON-RPC 2.0 over
+HTTP POST, no session, no model call, no key. It reads the same SHIFT board the page reads and runs
+the same rule engine, so a client sees exactly what the page shows. The endpoint is read-only: the
+note-writing tool is filtered out before the tool list is served.
+
+Paste this into `.mcp.json` in a project (Claude Code) or `~/.cursor/mcp.json` (Cursor):
+
+```json
+{
+  "mcpServers": {
+    "shiftrelay": {
+      "type": "http",
+      "url": "https://tasleem-handover.vercel.app/mcp"
+    }
+  }
+}
+```
+
+Then ask it, in plain words: "get the shift brief for the shift board" or "which tickets are stale?".
+Two tools answer:
+
+- `get_shift_brief({ board })`: the four groups, each item with the rule that put it there and the reason in plain words.
+- `list_stale_tickets({ board, stale_hours })`: open tickets nobody has touched for longer than the window, default 48 hours, with hours since the last update and the rule the brief has for them.
+
+`list_boards` first gives the board id. The three other read tools (`get_delta_since_last_handover`,
+`search_issues`) are there too.
+
+From a shell:
+
+```bash
+curl -s https://tasleem-handover.vercel.app/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_shift_brief","arguments":{"board":"shift"}}}'
+```
+
+GET on the same URL answers 405, because MCP here is POST only.
+
 ## Tests
 
 ```bash
@@ -81,7 +121,7 @@ npm run check:caller
 - The page downloads nothing unless you open AI model settings and start the in-browser model: that fetches a 760 MB ONNX build of LFM2.5 1.2B (about 850 MB on the CPU route) into your browser. It is off until you start it, and the site-funded route above needs no download.
 - Peer access is read-only. The caller cannot add notes, change boards or message anyone.
 - GitHub Pages serves the runtime modules with a ten-minute cache (`cache-control: max-age=600`), so a label or badge can lag a change by up to ten minutes even when the file on `main` is correct. Reload, or wait ten minutes, before recording or judging what the page says.
-- The original Shiftbrief source includes an unexercised Jira adapter. This demo does not use it and is not itself a hosted MCP endpoint.
+- The Jira adapter is read-only and reads one project. The public MCP endpoint is bounded the same way the page is: a per-address window on tool calls, one board read per request at most, cached for half a minute.
 - The original Shiftbrief project is bilingual in its motivation, but this prototype's UI is English.
 
 ## Attribution and license

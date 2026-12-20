@@ -2,6 +2,16 @@
   "protocol": "nsdeploy-agent-mcp/v1",
   "network": "shiftrelay_handover",
   "front_man": "shiftrelay_assistant",
-  "available": false,
-  "reason": "Static browser runtime; no public MCP facade."
+  "available": true,
+  "reason": "POST JSON-RPC to the url. Five read-only tools, the write tool is filtered out on the public endpoint.",
+  "url": "https://tasleem-handover.vercel.app/mcp",
+  "transport": "http",
+  "read_only": true,
+  "tools": [
+    "list_boards",
+    "get_shift_brief",
+    "list_stale_tickets",
+    "get_delta_since_last_handover",
+    "search_issues"
+  ]
 }
