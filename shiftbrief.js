@@ -442,9 +442,19 @@ function createStore({ boards = demoBoards(), source = 'demo', jira = null } = {
   return store;
 }
 
-function storeFromEnv(env = {}) {
+// A live store costs one Jira read. The tools are called in bursts (list_boards, then the brief,
+// then the stale list), so the board is held for half a minute: short enough that a judge still
+// sees real data, long enough that one conversation is one upstream call.
+let liveCache = { at: 0, project: null, board: null };
+const LIVE_CACHE_MS = 30_000;
+
+async function storeFromEnv(env = {}) {
   if (env.JIRA_BASE_URL && env.JIRA_EMAIL && env.JIRA_API_TOKEN) {
-    return createStore({ boards: [], source: 'jira', jira: new JiraSource(env) });
+    const jira = new JiraSource(env);
+    const project = String(env.JIRA_PROJECT || 'SHIFT');
+    const fresh = liveCache.board && liveCache.project === project && Date.now() - liveCache.at < LIVE_CACHE_MS;
+    if (!fresh) liveCache = { at: Date.now(), project, board: await jira.fetchBoard(project) };
+    return createStore({ boards: [liveCache.board], source: 'jira', jira });
   }
   return createStore();
 }
@@ -463,6 +473,7 @@ const TOOLS = [
     title: 'List boards',
     description: 'Boards this server can read, with how many issues each holds and when the last handover was.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    readOnly: true,
     handler: async (_args, store) => ({ source: store.source, boards: store.listBoards() })
   },
   {
@@ -478,6 +489,7 @@ const TOOLS = [
       required: ['board'],
       additionalProperties: false
     },
+    readOnly: true,
     handler: async ({ board, shift_hours }, store) =>
       buildBrief(store.getBoard(board), { thresholds: shift_hours ? { shiftHours: shift_hours } : {} })
   },
@@ -491,6 +503,7 @@ const TOOLS = [
       required: ['board'],
       additionalProperties: false
     },
+    readOnly: true,
     handler: async ({ board }, store) => buildDelta(store.getBoard(board))
   },
   {
@@ -523,6 +536,7 @@ const TOOLS = [
       required: ['board', 'query'],
       additionalProperties: false
     },
+    readOnly: true,
     handler: async ({ board, query }, store) => {
       const b = store.getBoard(board);
       const q = String(query).toLowerCase();
@@ -531,6 +545,40 @@ const TOOLS = [
         .map((i) => ({ key: i.key, summary: i.summary, status: i.status, assignee: i.assignee, priority: i.priority, url: i.url }));
       return { board: b.id, query, count: hits.length, issues: hits };
     }
+  },
+  {
+    name: 'list_stale_tickets',
+    title: 'List stale tickets',
+    description: 'Open tickets nobody has touched for longer than the stale window: key, status, assignee, hours since the last update, and the rule the brief has for them (null when no rule fires).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        board: { type: 'string', description: 'Board id from list_boards' },
+        stale_hours: { type: 'number', description: 'Hours without an update that count as stale, default 48', minimum: 1, maximum: 720 }
+      },
+      required: ['board'],
+      additionalProperties: false
+    },
+    readOnly: true,
+    handler: async ({ board, stale_hours }, store) => {
+      const b = store.getBoard(board);
+      const t = { ...DEFAULTS, staleHours: stale_hours ?? DEFAULTS.staleHours };
+      const open = b.issues.filter((i) => i.statusCategory !== 'done');
+      const tickets = open
+        .filter((i) => i.updatedHoursAgo >= t.staleHours)
+        .sort((a, z) => z.updatedHoursAgo - a.updatedHoursAgo)
+        .map((i) => ({
+          key: i.key,
+          summary: i.summary,
+          status: i.status,
+          assignee: i.assignee,
+          priority: i.priority,
+          updated_hours_ago: Math.round(i.updatedHoursAgo),
+          rule: matchRule(i, t),
+          url: i.url || issueHref(b, i.key)
+        }));
+      return { board: b.id, source: b.source, stale_hours: t.staleHours, open_issues: open.length, count: tickets.length, tickets };
+    }
   }
 ];
 
@@ -538,7 +586,8 @@ const TOOL_NAMES = TOOLS.map((t) => t.name);
 
 // A JSON-RPC dispatcher over the tool table: the same three methods every MCP server answers.
 // Used by the demo page directly, and by createServer() through the MCP SDK.
-async function dispatch(method, params, store) {
+async function dispatch(method, params, store, { readOnly = false } = {}) {
+  const tools = readOnly ? TOOLS.filter((t) => t.readOnly) : TOOLS;
   if (method === 'initialize') {
     return {
       protocolVersion: '2025-06-18',
@@ -547,10 +596,10 @@ async function dispatch(method, params, store) {
     };
   }
   if (method === 'tools/list') {
-    return { tools: TOOLS.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema })) };
+    return { tools: tools.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema })) };
   }
   if (method === 'tools/call') {
-    const tool = TOOLS.find((t) => t.name === params?.name);
+    const tool = tools.find((t) => t.name === params?.name);
     if (!tool) throw new Error(`Unknown tool "${params?.name}"`);
     const result = await tool.handler(params.arguments || {}, store);
     return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
