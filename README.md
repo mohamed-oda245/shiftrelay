@@ -1,5 +1,7 @@
 # ShiftRelay
 
+ShiftRelay is an Open Agentic Web prototype for shift handovers.
+
 ## Real Jira snapshot
 
 In an anonymous Jira snapshot taken 12 Dec 2026 at 03:34 Cairo, 36 issues across Atlassian's JRASERVER and CONF projects were still In Progress and had not been updated for at least 48 hours; 27 in JRASERVER and 9 in CONF, 10 unassigned, 13 untouched for over a year, oldest unmoved since 25 Nov 2022. A point-in-time view of real tracker records, not a measured impact claim.
@@ -8,7 +10,7 @@ JQL (anonymous Jira REST):
 - `project = JRASERVER AND status = "In Progress" AND updated <= -2d ORDER BY updated ASC`
 - `project = CONF AND status = "In Progress" AND updated <= -2d ORDER BY updated ASC`
 
-ShiftRelay is an Open Agentic Web prototype for shift handovers. It adapts the MIT-licensed [Shiftbrief source project](https://github.com/mohamed-oda245/shiftbrief), retaining its attribution and license.
+It adapts the MIT-licensed [Shiftbrief source project](https://github.com/mohamed-oda245/shiftbrief), retaining its attribution and license.
 
 ## What it does
 
