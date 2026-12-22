@@ -195,6 +195,26 @@
   #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] { position:static; width:min(320px,100%); padding:0; margin:0; }
   #agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"] .ns-settings { width:100%; max-width:300px; margin:0; box-shadow:0 4px 18px #122a201c; background:#f9f7ef; }
   @media(max-width:620px) { .snapshot-counts{gap:14px}.snapshot-stat strong{font-size:26px}.snapshot-line{font-size:9px}.developer-trust{margin:0 16px 20px}.head-actions{width:100%}#agent-app[data-nsdeploy-ui] > [data-ns-slot="settings"]{top:58px;right:12px;width:min(280px,calc(100vw - 24px))} }
+
+  /* Quality pass 22 Dec 2026: 11.5px legibility floor on functional text, flat cards
+     instead of cards inside cards, neutral paper, AA contrast, square edges where a
+     colour bar is the marker, and a readable measure on the two long notes. */
+  :root { --bg:#f7f7f6; }
+  body { background:var(--bg); }
+  header { background:#fbfbfa; }
+  .pill, .pill.sample, .col h2, .panel h3, .console-head h3 { font-size:11.5px; }
+  .card .meta, .card .why { font-size:12.5px; }
+  .card .why code { font-size:11.5px; }
+  .snapshot-note { font-size:12.5px; }
+  .empty { color:#66707c; }
+  .board-desc, #site-model-note { max-width:68ch; }
+  #agent-app .ns-llmbadge { letter-spacing:.01em; }
+  .col { border-radius:0; background:#fcfcfb; }
+  .col .card { border:0; border-bottom:1px solid #e6e7e0; border-radius:0; background:transparent; padding:0 0 10px; margin:0 0 10px; }
+  .col .card:last-child { border-bottom:0; padding-bottom:0; margin-bottom:0; }
+  .col .card:hover { transform:none; box-shadow:none; }
+  .panel, .console, .developer-trust { background:#fbfbfa; }
+  .how-it-works { background:#f2f2f1; }
 </style>
 </head>
 <body>
