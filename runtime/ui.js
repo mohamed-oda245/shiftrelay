@@ -463,12 +463,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       </ul>`
     : "";
   const agentsHtml = `
-    <aside class="ns-agents">
+    <div class="ns-agents">
       <h3>Agents working for you</h3>
       ${networkHtml}
       <div class="ns-status" id="ns-status" hidden><span class="ns-spin"></span><span id="ns-status-text">Ready when you are.</span></div>
       <div id="ns-anodes"></div>
-    </aside>`;
+    </div>`;
   const devHtml = `
     <aside class="ns-dev">
       <div class="ns-graph" id="ns-graph"><h3>Agent graph &amp; origins</h3><div id="ns-nodes"></div></div>
